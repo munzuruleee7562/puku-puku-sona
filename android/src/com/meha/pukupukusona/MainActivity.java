@@ -122,7 +122,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         initSensors();
         initSilentSpeechRecognizer();
 
-        webView.loadUrl("file:///android_asset/meha.html");
+        webView.loadUrl("file:///android_asset/app.html");
 
         // Request microphone permission cleanly once
         if (!hasMicPermission()) {
