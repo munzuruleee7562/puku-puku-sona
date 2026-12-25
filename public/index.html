@@ -43,7 +43,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px 6px;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 6px;
       gap: 8px;
       flex-shrink: 0;
     }
@@ -547,10 +547,10 @@
       <div id="deskShadow" class="desk-shadow"></div>
     </section>
 
-    <!-- Big Voice Input Button + Optional Keyboard Toggle -->
+    <!-- Live Always-Listening Wake-Word Bar (No Popup!) -->
     <div class="talk-bar">
-      <button id="bigMicBtn" class="big-mic-btn" onclick="startListening()">
-        🎤 মেহা, মুখে কথা বলো!
+      <button id="bigMicBtn" class="big-mic-btn" onclick="toggleAlwaysListen()" style="background:linear-gradient(135deg,#059669,#10b981);">
+        🟢 শুনছি… "পুকু পুকু সোনা" বলে ডাকো!
       </button>
       <button class="kbd-toggle-btn" onclick="toggleInputDrawer()" title="লিখে বলো">⌨️</button>
     </div>
@@ -1510,54 +1510,219 @@
       speakBangla(ans.reply);
     }
 
-    // Native Android Voice Input callback
-    window.onNativeSpeechResult = (spokenText) => {
-      const micBtn = document.getElementById('bigMicBtn');
-      micBtn.classList.remove('listening');
-      micBtn.innerHTML = '🎤 মেহা, মুখে কথা বলো!';
-      if (spokenText) handleChildPrompt(spokenText);
-    };
+    // =========================================================================
+    // ALWAYS-LISTENING TALKING TOM / WAKE-WORD VOICE ENGINE (NO POPUP DIALOG!)
+    // =========================================================================
+    const WAKE_PATTERNS = [
+      'পুকু পুকু সোনা', 'পুকু পুকু', 'পুকু সোনা', 'পুকু', 'পুপু সোনা', 'পুপু', 'বুকু সোনা', 'বুকু', 'কুকু সোনা', 'ও পুকু', 'এই পুকু', 'হ্যালো পুকু', 'হাই পুকু',
+      'puku puku sona', 'puku puku', 'puku sona', 'hey puku', 'hi puku', 'hello puku', 'puku', 'pupu', 'buku'
+    ];
 
-    function startListening() {
-      markActive();
-      const micBtn = document.getElementById('bigMicBtn');
+    let alwaysListenOn = true;
+    let convoWindowUntil = 0; // 12-second follow-up window so Meha doesn't need to repeat the name every turn
+    let webRec = null;
+    let webRecRunning = false;
+    let lastHandledText = '';
+    let lastHandledMs = 0;
 
-      // 1. Native Android Speech Recognizer Intent (bn-BD)
-      if (window.AndroidBridge && typeof window.AndroidBridge.startVoiceInput === 'function') {
-        micBtn.classList.add('listening');
-        micBtn.innerHTML = '🔴 পুকু শুনছে...';
-        setFace('listening');
-        window.AndroidBridge.startVoiceInput();
-        setTimeout(() => {
-          micBtn.classList.remove('listening');
-          micBtn.innerHTML = '🎤 মেহা, মুখে কথা বলো!';
-        }, 8000);
+    function updateMicBanner(stateName, partialText = '') {
+      const btn = document.getElementById('bigMicBtn');
+      if (!btn) return;
+      if (!alwaysListenOn || stateName === 'paused') {
+        btn.classList.remove('listening');
+        btn.style.background = 'linear-gradient(135deg,#475569,#334155)';
+        btn.innerHTML = '🔇 শোনা বন্ধ — চালু করতে ট্যাপ করো';
+        return;
+      }
+      if (stateName === 'denied') {
+        btn.classList.remove('listening');
+        btn.style.background = 'linear-gradient(135deg,#dc2626,#991b1b)';
+        btn.innerHTML = '⚠️ মাইক পারমিশন দাও (ট্যাপ করো)';
+        return;
+      }
+      if (stateName === 'unavailable') {
+        btn.classList.remove('listening');
+        btn.style.background = 'linear-gradient(135deg,#f97316,#ea580c)';
+        btn.innerHTML = '⌨️ লিখে কথা বলো (মাইক সাপোর্ট নেই)';
+        return;
+      }
+      if (stateName === 'hearing' && partialText) {
+        btn.classList.add('listening');
+        btn.style.background = 'linear-gradient(135deg,#0ea5e9,#0284c7)';
+        btn.innerHTML = `👂 “${partialText.slice(0, 26)}”`;
+        return;
+      }
+      if (Date.now() < convoWindowUntil) {
+        btn.classList.add('listening');
+        btn.style.background = 'linear-gradient(135deg,#f43f5e,#f97316)';
+        btn.innerHTML = '🗣️ বলো মেহা, আমি শুনছি!';
+        return;
+      }
+      btn.classList.remove('listening');
+      btn.style.background = 'linear-gradient(135deg,#059669,#10b981)';
+      btn.innerHTML = '🟢 শুনছি… "পুকু পুকু সোনা" বলে ডাকো!';
+    }
+
+    function extractAfterWakeWord(rawText) {
+      const lower = (rawText || '').trim().toLowerCase();
+      for (const wp of WAKE_PATTERNS) {
+        const idx = lower.indexOf(wp);
+        if (idx !== -1) {
+          const remainder = rawText
+            .slice(idx + wp.length)
+            .replace(/^[\s,।!?\-–—:]+/, '')
+            .trim();
+          return { woke: true, command: remainder };
+        }
+      }
+      return { woke: false, command: rawText.trim() };
+    }
+
+    function processHeardUtterance(spokenText) {
+      const clean = (spokenText || '').trim();
+      if (!clean) return;
+
+      // Avoid double-triggering identical result bursts
+      const now = Date.now();
+      if (clean === lastHandledText && now - lastHandledMs < 1800) return;
+      lastHandledText = clean;
+      lastHandledMs = now;
+
+      const { woke, command } = extractAfterWakeWord(clean);
+      const inConvo = now < convoWindowUntil;
+
+      if (!woke && !inConvo) {
+        // Politely ignore background room chatter until Meha calls "পুকু পুকু সোনা"!
+        updateMicBanner('listening');
         return;
       }
 
-      // 2. Web SpeechRecognition
+      markActive();
+      // Keep conversation open for 12s after responding so follow-ups feel natural like Talking Tom
+      convoWindowUntil = now + 12000;
+      setTimeout(() => updateMicBanner('listening'), 12200);
+
+      if (woke && !command) {
+        // Just called its name ("পুকু পুকু সোনা!")
+        setFace('surprised');
+        vibratePhone(45);
+        playSfx('tap');
+        showPixelMsg('Ha Meha!', 'bolo shunchi!', 2800);
+        const greetings = [
+          `হ্যাঁ ${CHILD_NAME} সোনা, বলো! আমি শুনছি!`,
+          `বলো ${CHILD_NAME}! কী করতে হবে বলো তো?`,
+          `আমি এখানেই আছি ${CHILD_NAME} সোনা! বলো কী বলবে!`
+        ];
+        speakBangla(greetings[Math.floor(Math.random() * greetings.length)]);
+        updateMicBanner('listening');
+        return;
+      }
+
+      // Called with a question or command ("পুকু পুকু সোনা, কেমন আছো?")
+      handleChildPrompt(command || clean);
+      updateMicBanner('listening');
+    }
+
+    // Native Android Silent SpeechRecognizer Callbacks (NO POPUP!)
+    window.onNativeMicState = (st) => {
+      updateMicBanner(st);
+    };
+    window.onNativeSpeechPartial = (txt) => {
+      if (txt) updateMicBanner('hearing', txt);
+    };
+    window.onNativeRms = (lvl) => {
+      if (lvl > 0.55 && state.app === 'face' && !state.speaking) {
+        state.blink = 1;
+      }
+    };
+    window.onNativeSpeechResult = (spokenText) => {
+      processHeardUtterance(spokenText);
+    };
+
+    // Web / PWA Continuous Background Recognition (Chrome/Edge)
+    function startWebAlwaysListen() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (SR) {
-        const rec = new SR();
-        rec.lang = 'bn-BD';
-        micBtn.classList.add('listening');
-        micBtn.innerHTML = '🔴 মেহা বলো, শুনছি...';
-        setFace('listening');
-        rec.onresult = (e) => handleChildPrompt(e.results[0][0].transcript);
-        rec.onend = () => {
-          micBtn.classList.remove('listening');
-          micBtn.innerHTML = '🎤 মেহা, মুখে কথা বলো!';
+      if (!SR) {
+        updateMicBanner('unavailable');
+        return;
+      }
+      if (!webRec) {
+        webRec = new SR();
+        webRec.lang = 'bn-BD';
+        webRec.continuous = true;
+        webRec.interimResults = true;
+
+        webRec.onstart = () => {
+          webRecRunning = true;
+          updateMicBanner('listening');
         };
-        rec.onerror = () => {
-          micBtn.classList.remove('listening');
-          micBtn.innerHTML = '🎤 মেহা, মুখে কথা বলো!';
-          toggleInputDrawer(true);
+        webRec.onresult = (event) => {
+          if (state.speaking) return; // Don't listen to Puku's own voice
+          let interim = '';
+          let finalTxt = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const tr = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalTxt += tr;
+            else interim += tr;
+          }
+          if (interim) updateMicBanner('hearing', interim);
+          if (finalTxt) processHeardUtterance(finalTxt);
         };
-        rec.start();
-      } else {
-        toggleInputDrawer(true);
+        webRec.onerror = (ev) => {
+          webRecRunning = false;
+          if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+            updateMicBanner('denied');
+            alwaysListenOn = false;
+          }
+        };
+        webRec.onend = () => {
+          webRecRunning = false;
+          if (alwaysListenOn && !state.speaking) {
+            setTimeout(() => {
+              if (alwaysListenOn && !webRecRunning) {
+                try { webRec.start(); } catch (e) {}
+              }
+            }, 450);
+          }
+        };
+      }
+      if (!webRecRunning) {
+        try { webRec.start(); } catch (e) {}
       }
     }
+
+    function stopWebAlwaysListen() {
+      if (webRec) {
+        try { webRec.stop(); } catch (e) {}
+      }
+      webRecRunning = false;
+    }
+
+    function toggleAlwaysListen() {
+      markActive();
+      alwaysListenOn = !alwaysListenOn;
+      if (window.AndroidBridge && typeof window.AndroidBridge.setAlwaysListen === 'function') {
+        window.AndroidBridge.setAlwaysListen(alwaysListenOn);
+      } else {
+        if (alwaysListenOn) startWebAlwaysListen();
+        else stopWebAlwaysListen();
+      }
+      updateMicBanner(alwaysListenOn ? 'listening' : 'paused');
+    }
+
+    function startListening() {
+      alwaysListenOn = true;
+      if (window.AndroidBridge && typeof window.AndroidBridge.setAlwaysListen === 'function') {
+        window.AndroidBridge.setAlwaysListen(true);
+      } else {
+        startWebAlwaysListen();
+      }
+    }
+
+    // Auto-start silent always-listening mode on app open!
+    setTimeout(() => {
+      if (alwaysListenOn) startListening();
+    }, 900);
 
     function toggleInputDrawer(forceOpen = null) {
       const dr = document.getElementById('inputDrawer');
@@ -1908,8 +2073,8 @@
     // =========================================================================
     // PWA INSTALL + GITHUB AUTO-UPDATE ENGINE
     // =========================================================================
-    const APP_VERSION = '1.0.0';
-    const APP_VERSION_CODE = 1;
+    const APP_VERSION = '1.1.0';
+    const APP_VERSION_CODE = 2;
     const GITHUB_VERSION_URL = 'https://raw.githubusercontent.com/munzuruleee7562/puku-puku-sona/main/public/version.json';
     let deferredInstallPrompt = null;
 
