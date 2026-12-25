@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Background Circle -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M0,0h108v108h-108z" />
+    <!-- White Outer Shell -->
+    <path
+        android:fillColor="#F1F5F9"
+        android:pathData="M20,22 C20,16 24,12 30,12 L78,12 C84,12 88,16 88,22 L88,78 C88,84 84,88 78,88 L30,88 C24,88 20,84 20,78 Z" />
+    <!-- Orange Front Bezel -->
+    <path
+        android:fillColor="#EA580C"
+        android:pathData="M24,25 C24,20 27,17 32,17 L76,17 C81,17 84,20 84,25 L84,75 C84,80 81,83 76,83 L32,83 C27,83 24,80 24,75 Z" />
+    <!-- Black OLED Window -->
+    <path
+        android:fillColor="#05070C"
+        android:pathData="M31,27 L77,27 L77,63 L31,63 Z" />
+    <!-- Cyan Glowing Left Eye -->
+    <path
+        android:fillColor="#22F3FF"
+        android:pathData="M37,36 L47,36 L47,50 L37,50 Z" />
+    <!-- Cyan Glowing Right Eye -->
+    <path
+        android:fillColor="#22F3FF"
+        android:pathData="M61,36 L71,36 L71,50 L61,50 Z" />
+    <!-- Cute Cyan Pixel Smile -->
+    <path
+        android:fillColor="#22F3FF"
+        android:pathData="M50,52 L58,52 L58,55 L50,55 Z" />
+    <!-- White Cradle Base Stand -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M18,86 L90,86 L90,94 L18,94 Z" />
+</vector>

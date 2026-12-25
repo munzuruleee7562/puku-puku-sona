@@ -1,0 +1,16 @@
+# Android build artifacts & secrets
+android/build/
+android/*.jks
+*.keystore
+*.apk
+*.apk.idsig
+
+# Python cache
+__pycache__/
+*.pyc
+.venv/
+
+# Firebase / OS
+.firebase/
+firebase-debug.log
+.DS_Store
