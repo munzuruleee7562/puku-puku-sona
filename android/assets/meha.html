@@ -7,6 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="পুকু পুকু সোনা" />
   <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <title>পুকু পুকু সোনা — মেহার বন্ধু</title>
   <style>
     * {
@@ -41,7 +43,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px 6px;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 6px;
       gap: 8px;
       flex-shrink: 0;
     }
@@ -503,11 +505,6 @@
         </div>
       </div>
       <div class="top-controls">
-        <a id="apkDownloadBtn" href="/download/PukuPukuSona-Meha.apk" download="PukuPukuSona-Meha.apk"
-           class="pill-stat" style="display:none; text-decoration:none; color:#fef08a; background:rgba(234,88,12,0.28); border-color:rgba(251,146,60,0.55);"
-           title="Android ফোনে ইনস্টল করার APK ডাউনলোড করুন">
-          📲 APK
-        </a>
         <div class="pill-stat" title="পুকুর মেজাজ">
           ❤️ <span id="moodTxt">৯০%</span>
         </div>
@@ -515,6 +512,7 @@
           🌤️ <span id="tempMini">২১°C</span>
         </div>
         <button class="icon-btn" onclick="openVoiceModal(true)" title="পুকুর ভয়েস চেঞ্জ করুন" style="background:rgba(234,88,12,0.28);border-color:rgba(251,146,60,0.55);">🎚️</button>
+        <button class="icon-btn" id="updateTopBtn" onclick="openUpdateModal()" title="অ্যাপ আপডেট ও ইনস্টল করুন" style="background:rgba(14,165,233,0.22);border-color:rgba(56,189,248,0.5);">🔄</button>
         <button id="muteToggle" class="icon-btn active" onclick="toggleMute()" title="সাউন্ড অন/অফ">🔊</button>
       </div>
     </header>
@@ -549,10 +547,10 @@
       <div id="deskShadow" class="desk-shadow"></div>
     </section>
 
-    <!-- Big Voice Input Button + Optional Keyboard Toggle -->
+    <!-- Live Always-Listening Wake-Word Bar (No Popup!) -->
     <div class="talk-bar">
-      <button id="bigMicBtn" class="big-mic-btn" onclick="startListening()">
-        🎤 মেহা, মুখে কথা বলো!
+      <button id="bigMicBtn" class="big-mic-btn" onclick="toggleAlwaysListen()" style="background:linear-gradient(135deg,#059669,#10b981);">
+        🟢 শুনছি… "পুকু পুকু সোনা" বলে ডাকো!
       </button>
       <button class="kbd-toggle-btn" onclick="toggleInputDrawer()" title="লিখে বলো">⌨️</button>
     </div>
@@ -712,6 +710,50 @@
           <button id="phoneTtsBtn" onclick="openAndroidTtsSettings()" style="display:none; background:#1e293b; color:#e2e8f0; border:1px solid #475569; border-radius:12px; padding:10px 12px; font-size:11.5px; font-weight:700; font-family:inherit; cursor:pointer;">
             ⚙️ ফোনের ভয়েস
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GitHub Update & PWA Install Modal -->
+    <div id="updateModal" style="display:none; position:fixed; inset:0; background:rgba(2,6,23,0.84); z-index:95; align-items:center; justify-content:center; padding:16px;" onclick="closeUpdateModal()">
+      <div style="background:#0f172a; border:1.5px solid rgba(56,189,248,0.45); border-radius:22px; padding:16px; width:100%; max-width:380px; box-shadow:0 20px 45px rgba(0,0,0,0.75);" onclick="event.stopPropagation()">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <div style="font-size:15px; font-weight:800; color:#fff;">🔄 অ্যাপ আপডেট ও ইনস্টল</div>
+          <button onclick="closeUpdateModal()" style="background:#1e293b; border:none; color:#cbd5e1; width:30px; height:30px; border-radius:10px; font-weight:800; cursor:pointer;">✕</button>
+        </div>
+
+        <div style="background:#090d16; border:1px solid rgba(148,163,184,0.2); border-radius:14px; padding:12px; margin-bottom:12px; font-size:12.5px; line-height:1.5;">
+          <div style="display:flex; justify-content:space-between;">
+            <span style="color:#94a3b8;">বর্তমান ভার্সন:</span>
+            <b id="curVersionTxt" style="color:#38bdf8;">v1.0.0</b>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:4px;">
+            <span style="color:#94a3b8;">GitHub লেটেস্ট:</span>
+            <b id="latestVersionTxt" style="color:#fde047;">চেক করা হচ্ছে...</b>
+          </div>
+          <div id="updateStatusBox" style="margin-top:8px; padding:8px 10px; border-radius:10px; background:rgba(30,41,59,0.8); color:#e2e8f0; font-size:11.5px;">
+            GitHub রিপোজিটরি থেকে নতুন আপডেট চেক করা হচ্ছে...
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button id="checkAgainBtn" onclick="checkGitHubUpdate(true)" style="width:100%; background:#0284c7; color:#fff; border:none; border-radius:12px; padding:10px; font-weight:800; font-family:inherit; cursor:pointer;">
+            🔄 GitHub থেকে আপডেট চেক করুন
+          </button>
+          <button id="applyWebUpdateBtn" onclick="applyWebAppUpdate()" style="display:none; width:100%; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border:none; border-radius:12px; padding:10px; font-weight:800; font-family:inherit; cursor:pointer;">
+            ✨ নতুন ভার্সনে আপডেট করুন (Reload)
+          </button>
+          <a id="githubApkLink" href="https://github.com/munzuruleee7562/puku-puku-sona/releases/latest/download/PukuPukuSona-Meha.apk" target="_blank" rel="noopener"
+             style="text-align:center; text-decoration:none; width:100%; background:rgba(234,88,12,0.22); border:1px solid rgba(251,146,60,0.5); color:#fed7aa; border-radius:12px; padding:9px; font-weight:800; font-size:12.5px;">
+            🤖 Android APK ডাউনলোড (GitHub Release)
+          </a>
+          <button id="installPwaBtn" onclick="triggerPwaInstall()" style="width:100%; background:linear-gradient(135deg,#f97316,#ea580c); color:#fff; border:none; border-radius:12px; padding:10px; font-weight:800; font-family:inherit; cursor:pointer;">
+            📲 ফোনে Web App ইনস্টল করুন
+          </button>
+          <a href="https://github.com/munzuruleee7562/puku-puku-sona" target="_blank" rel="noopener"
+             style="text-align:center; color:#94a3b8; font-size:11px; text-decoration:none; margin-top:2px;">
+            GitHub: munzuruleee7562/puku-puku-sona ↗
+          </a>
         </div>
       </div>
     </div>
@@ -1468,54 +1510,219 @@
       speakBangla(ans.reply);
     }
 
-    // Native Android Voice Input callback
-    window.onNativeSpeechResult = (spokenText) => {
-      const micBtn = document.getElementById('bigMicBtn');
-      micBtn.classList.remove('listening');
-      micBtn.innerHTML = '🎤 মেহা, মুখে কথা বলো!';
-      if (spokenText) handleChildPrompt(spokenText);
-    };
+    // =========================================================================
+    // ALWAYS-LISTENING TALKING TOM / WAKE-WORD VOICE ENGINE (NO POPUP DIALOG!)
+    // =========================================================================
+    const WAKE_PATTERNS = [
+      'পুকু পুকু সোনা', 'পুকু পুকু', 'পুকু সোনা', 'পুকু', 'পুপু সোনা', 'পুপু', 'বুকু সোনা', 'বুকু', 'কুকু সোনা', 'ও পুকু', 'এই পুকু', 'হ্যালো পুকু', 'হাই পুকু',
+      'puku puku sona', 'puku puku', 'puku sona', 'hey puku', 'hi puku', 'hello puku', 'puku', 'pupu', 'buku'
+    ];
 
-    function startListening() {
-      markActive();
-      const micBtn = document.getElementById('bigMicBtn');
+    let alwaysListenOn = true;
+    let convoWindowUntil = 0; // 12-second follow-up window so Meha doesn't need to repeat the name every turn
+    let webRec = null;
+    let webRecRunning = false;
+    let lastHandledText = '';
+    let lastHandledMs = 0;
 
-      // 1. Native Android Speech Recognizer Intent (bn-BD)
-      if (window.AndroidBridge && typeof window.AndroidBridge.startVoiceInput === 'function') {
-        micBtn.classList.add('listening');
-        micBtn.innerHTML = '🔴 পুকু শুনছে...';
-        setFace('listening');
-        window.AndroidBridge.startVoiceInput();
-        setTimeout(() => {
-          micBtn.classList.remove('listening');
-          micBtn.innerHTML = '🎤 মেহা, মুখে কথা বলো!';
-        }, 8000);
+    function updateMicBanner(stateName, partialText = '') {
+      const btn = document.getElementById('bigMicBtn');
+      if (!btn) return;
+      if (!alwaysListenOn || stateName === 'paused') {
+        btn.classList.remove('listening');
+        btn.style.background = 'linear-gradient(135deg,#475569,#334155)';
+        btn.innerHTML = '🔇 শোনা বন্ধ — চালু করতে ট্যাপ করো';
+        return;
+      }
+      if (stateName === 'denied') {
+        btn.classList.remove('listening');
+        btn.style.background = 'linear-gradient(135deg,#dc2626,#991b1b)';
+        btn.innerHTML = '⚠️ মাইক পারমিশন দাও (ট্যাপ করো)';
+        return;
+      }
+      if (stateName === 'unavailable') {
+        btn.classList.remove('listening');
+        btn.style.background = 'linear-gradient(135deg,#f97316,#ea580c)';
+        btn.innerHTML = '⌨️ লিখে কথা বলো (মাইক সাপোর্ট নেই)';
+        return;
+      }
+      if (stateName === 'hearing' && partialText) {
+        btn.classList.add('listening');
+        btn.style.background = 'linear-gradient(135deg,#0ea5e9,#0284c7)';
+        btn.innerHTML = `👂 “${partialText.slice(0, 26)}”`;
+        return;
+      }
+      if (Date.now() < convoWindowUntil) {
+        btn.classList.add('listening');
+        btn.style.background = 'linear-gradient(135deg,#f43f5e,#f97316)';
+        btn.innerHTML = '🗣️ বলো মেহা, আমি শুনছি!';
+        return;
+      }
+      btn.classList.remove('listening');
+      btn.style.background = 'linear-gradient(135deg,#059669,#10b981)';
+      btn.innerHTML = '🟢 শুনছি… "পুকু পুকু সোনা" বলে ডাকো!';
+    }
+
+    function extractAfterWakeWord(rawText) {
+      const lower = (rawText || '').trim().toLowerCase();
+      for (const wp of WAKE_PATTERNS) {
+        const idx = lower.indexOf(wp);
+        if (idx !== -1) {
+          const remainder = rawText
+            .slice(idx + wp.length)
+            .replace(/^[\s,।!?\-–—:]+/, '')
+            .trim();
+          return { woke: true, command: remainder };
+        }
+      }
+      return { woke: false, command: rawText.trim() };
+    }
+
+    function processHeardUtterance(spokenText) {
+      const clean = (spokenText || '').trim();
+      if (!clean) return;
+
+      // Avoid double-triggering identical result bursts
+      const now = Date.now();
+      if (clean === lastHandledText && now - lastHandledMs < 1800) return;
+      lastHandledText = clean;
+      lastHandledMs = now;
+
+      const { woke, command } = extractAfterWakeWord(clean);
+      const inConvo = now < convoWindowUntil;
+
+      if (!woke && !inConvo) {
+        // Politely ignore background room chatter until Meha calls "পুকু পুকু সোনা"!
+        updateMicBanner('listening');
         return;
       }
 
-      // 2. Web SpeechRecognition
+      markActive();
+      // Keep conversation open for 12s after responding so follow-ups feel natural like Talking Tom
+      convoWindowUntil = now + 12000;
+      setTimeout(() => updateMicBanner('listening'), 12200);
+
+      if (woke && !command) {
+        // Just called its name ("পুকু পুকু সোনা!")
+        setFace('surprised');
+        vibratePhone(45);
+        playSfx('tap');
+        showPixelMsg('Ha Meha!', 'bolo shunchi!', 2800);
+        const greetings = [
+          `হ্যাঁ ${CHILD_NAME} সোনা, বলো! আমি শুনছি!`,
+          `বলো ${CHILD_NAME}! কী করতে হবে বলো তো?`,
+          `আমি এখানেই আছি ${CHILD_NAME} সোনা! বলো কী বলবে!`
+        ];
+        speakBangla(greetings[Math.floor(Math.random() * greetings.length)]);
+        updateMicBanner('listening');
+        return;
+      }
+
+      // Called with a question or command ("পুকু পুকু সোনা, কেমন আছো?")
+      handleChildPrompt(command || clean);
+      updateMicBanner('listening');
+    }
+
+    // Native Android Silent SpeechRecognizer Callbacks (NO POPUP!)
+    window.onNativeMicState = (st) => {
+      updateMicBanner(st);
+    };
+    window.onNativeSpeechPartial = (txt) => {
+      if (txt) updateMicBanner('hearing', txt);
+    };
+    window.onNativeRms = (lvl) => {
+      if (lvl > 0.55 && state.app === 'face' && !state.speaking) {
+        state.blink = 1;
+      }
+    };
+    window.onNativeSpeechResult = (spokenText) => {
+      processHeardUtterance(spokenText);
+    };
+
+    // Web / PWA Continuous Background Recognition (Chrome/Edge)
+    function startWebAlwaysListen() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (SR) {
-        const rec = new SR();
-        rec.lang = 'bn-BD';
-        micBtn.classList.add('listening');
-        micBtn.innerHTML = '🔴 মেহা বলো, শুনছি...';
-        setFace('listening');
-        rec.onresult = (e) => handleChildPrompt(e.results[0][0].transcript);
-        rec.onend = () => {
-          micBtn.classList.remove('listening');
-          micBtn.innerHTML = '🎤 মেহা, মুখে কথা বলো!';
+      if (!SR) {
+        updateMicBanner('unavailable');
+        return;
+      }
+      if (!webRec) {
+        webRec = new SR();
+        webRec.lang = 'bn-BD';
+        webRec.continuous = true;
+        webRec.interimResults = true;
+
+        webRec.onstart = () => {
+          webRecRunning = true;
+          updateMicBanner('listening');
         };
-        rec.onerror = () => {
-          micBtn.classList.remove('listening');
-          micBtn.innerHTML = '🎤 মেহা, মুখে কথা বলো!';
-          toggleInputDrawer(true);
+        webRec.onresult = (event) => {
+          if (state.speaking) return; // Don't listen to Puku's own voice
+          let interim = '';
+          let finalTxt = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const tr = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalTxt += tr;
+            else interim += tr;
+          }
+          if (interim) updateMicBanner('hearing', interim);
+          if (finalTxt) processHeardUtterance(finalTxt);
         };
-        rec.start();
-      } else {
-        toggleInputDrawer(true);
+        webRec.onerror = (ev) => {
+          webRecRunning = false;
+          if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+            updateMicBanner('denied');
+            alwaysListenOn = false;
+          }
+        };
+        webRec.onend = () => {
+          webRecRunning = false;
+          if (alwaysListenOn && !state.speaking) {
+            setTimeout(() => {
+              if (alwaysListenOn && !webRecRunning) {
+                try { webRec.start(); } catch (e) {}
+              }
+            }, 450);
+          }
+        };
+      }
+      if (!webRecRunning) {
+        try { webRec.start(); } catch (e) {}
       }
     }
+
+    function stopWebAlwaysListen() {
+      if (webRec) {
+        try { webRec.stop(); } catch (e) {}
+      }
+      webRecRunning = false;
+    }
+
+    function toggleAlwaysListen() {
+      markActive();
+      alwaysListenOn = !alwaysListenOn;
+      if (window.AndroidBridge && typeof window.AndroidBridge.setAlwaysListen === 'function') {
+        window.AndroidBridge.setAlwaysListen(alwaysListenOn);
+      } else {
+        if (alwaysListenOn) startWebAlwaysListen();
+        else stopWebAlwaysListen();
+      }
+      updateMicBanner(alwaysListenOn ? 'listening' : 'paused');
+    }
+
+    function startListening() {
+      alwaysListenOn = true;
+      if (window.AndroidBridge && typeof window.AndroidBridge.setAlwaysListen === 'function') {
+        window.AndroidBridge.setAlwaysListen(true);
+      } else {
+        startWebAlwaysListen();
+      }
+    }
+
+    // Auto-start silent always-listening mode on app open!
+    setTimeout(() => {
+      if (alwaysListenOn) startListening();
+    }, 900);
 
     function toggleInputDrawer(forceOpen = null) {
       const dr = document.getElementById('inputDrawer');
@@ -1863,21 +2070,108 @@
     }
     requestAnimationFrame(drawFrame);
 
-    // Show 1-click APK download pill only in web browser preview (hidden inside installed APK)
-    if (!window.AndroidBridge && location.protocol.startsWith('http')) {
-      const dl = document.getElementById('apkDownloadBtn');
-      if (dl) dl.style.display = 'flex';
+    // =========================================================================
+    // PWA INSTALL + GITHUB AUTO-UPDATE ENGINE
+    // =========================================================================
+    const APP_VERSION = '1.1.0';
+    const APP_VERSION_CODE = 2;
+    const GITHUB_VERSION_URL = 'https://raw.githubusercontent.com/munzuruleee7562/puku-puku-sona/main/public/version.json';
+    let deferredInstallPrompt = null;
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
 
-    // Fetch live Dhaka weather when online
-    if (location.protocol.startsWith('http')) {
-      fetch('/api/weather').then(r => r.json()).then(d => {
-        if (d && d.weather) {
-          state.tempC = d.weather.temp_c;
-          state.humidity = d.weather.humidity;
-          document.getElementById('tempMini').textContent = `${toBn(Math.round(d.weather.temp_c))}°C`;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const b = document.getElementById('installPwaBtn');
+      if (b) b.textContent = '📲 ফোনে এখনই Web App ইনস্টল করুন';
+    });
+
+    function openUpdateModal() {
+      document.getElementById('updateModal').style.display = 'flex';
+      document.getElementById('curVersionTxt').textContent = `v${APP_VERSION}`;
+      checkGitHubUpdate(false);
+    }
+
+    function closeUpdateModal() {
+      document.getElementById('updateModal').style.display = 'none';
+    }
+
+    async function checkGitHubUpdate(speakNotice = false) {
+      const latestEl = document.getElementById('latestVersionTxt');
+      const box = document.getElementById('updateStatusBox');
+      const applyBtn = document.getElementById('applyWebUpdateBtn');
+      const apkLink = document.getElementById('githubApkLink');
+      latestEl.textContent = 'চেক হচ্ছে...';
+      box.textContent = 'GitHub থেকে সর্বশেষ ভার্সন তথ্য আনা হচ্ছে...';
+
+      try {
+        const res = await fetch(`${GITHUB_VERSION_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('GitHub fetch failed');
+        const info = await res.json();
+        latestEl.textContent = `v${info.version}`;
+        if (info.apkUrl) apkLink.href = info.apkUrl;
+
+        if (Number(info.versionCode || 0) > APP_VERSION_CODE) {
+          box.innerHTML = `🎉 <b>নতুন আপডেট পাওয়া গেছে (v${info.version})!</b><br/>${info.notes_bn || ''}`;
+          applyBtn.style.display = 'block';
+          document.getElementById('updateTopBtn').style.background = 'rgba(16,185,129,0.45)';
+          if (speakNotice) speakBangla(`মেহা সোনা, পুকু পুকু সোনার নতুন আপডেট এসেছে!`);
+        } else {
+          box.innerHTML = `✅ আপনি সর্বশেষ ভার্সন (<b>v${APP_VERSION}</b>) ব্যবহার করছেন!<br/><span style="color:#94a3b8">${info.notes_bn || ''}</span>`;
+          applyBtn.style.display = 'none';
+          if (speakNotice) speakBangla(`তুমি পুকুর একদম লেটেস্ট ভার্সন ব্যবহার করছো!`);
         }
-      }).catch(() => {});
+      } catch (err) {
+        latestEl.textContent = `v${APP_VERSION}`;
+        box.textContent = 'GitHub-এ main ব্রাঞ্চ থেকে ভার্সন চেক করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।';
+      }
+    }
+
+    async function applyWebAppUpdate() {
+      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_CACHE_AND_UPDATE' });
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+      location.reload();
+    }
+
+    async function triggerPwaInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+      } else {
+        alert('ব্রাউজারের মেনু (⋮ বা Share) থেকে "Add to Home Screen" / "Install App" বাটনে ট্যাপ করলে পুকু পুকু সোনা ফোনে অ্যাপের মতো ইনস্টল হয়ে যাবে!');
+      }
+    }
+
+    // Fetch live Dhaka weather (uses local /api/weather if available, otherwise Open public met.no)
+    if (location.protocol.startsWith('http')) {
+      const isStaticFirebase = location.hostname.endsWith('.web.app') || location.hostname.endsWith('.firebaseapp.com');
+      if (!isStaticFirebase) {
+        fetch('/api/weather').then(r => r.json()).then(d => {
+          if (d && d.weather) {
+            state.tempC = d.weather.temp_c;
+            state.humidity = d.weather.humidity;
+            document.getElementById('tempMini').textContent = `${toBn(Math.round(d.weather.temp_c))}°C`;
+          }
+        }).catch(() => {});
+      } else {
+        fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=23.8103&lon=90.4125')
+          .then(r => r.json())
+          .then(p => {
+            const det = p.properties.timeseries[0].data.instant.details;
+            state.tempC = Math.round(det.air_temperature * 10) / 10;
+            state.humidity = Math.round(det.relative_humidity);
+            document.getElementById('tempMini').textContent = `${toBn(Math.round(state.tempC))}°C`;
+          }).catch(() => {});
+      }
     }
   </script>
 </body>

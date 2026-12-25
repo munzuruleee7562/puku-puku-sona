@@ -1,4 +1,4 @@
-name: Build Final Android APK on main Merge
+name: Build Final Signed Android APK on main Merge
 
 on:
   push:
@@ -30,17 +30,22 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Build & sign Android APK
+      - name: Build & sign Android APK (permanent keystore if secret configured)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
           export ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
           export BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           APP_DIR="android"
           BUILD_DIR="$APP_DIR/build"
-          OUT_APK="PukuPukuSona-Meha.apk"
+          OUT_APK="PukuPukuSona.apk"
 
           rm -rf "$BUILD_DIR"
           mkdir -p "$BUILD_DIR/compiled_res" "$BUILD_DIR/gen" "$BUILD_DIR/classes" "$BUILD_DIR/dex" "$APP_DIR/assets"
-          cp public/index.html "$APP_DIR/assets/meha.html"
+          cp public/app.html "$APP_DIR/assets/app.html"
 
           "$BUILD_TOOLS/aapt2" compile --dir "$APP_DIR/res" -o "$BUILD_DIR/compiled_res/res.zip"
           "$BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest "$APP_DIR/AndroidManifest.xml" -A "$APP_DIR/assets" --java "$BUILD_DIR/gen" -o "$BUILD_DIR/unaligned.apk" "$BUILD_DIR/compiled_res/res.zip"
@@ -49,14 +54,20 @@ jobs:
           python3 -c "import zipfile; z=zipfile.ZipFile('$BUILD_DIR/unaligned.apk','a',zipfile.ZIP_DEFLATED); z.write('$BUILD_DIR/dex/classes.dex','classes.dex'); z.close()"
           "$BUILD_TOOLS/zipalign" -f 4 "$BUILD_DIR/unaligned.apk" "$BUILD_DIR/aligned.apk"
 
-          keytool -genkeypair -keystore "$BUILD_DIR/ci.jks" -alias pukumeha -keyalg RSA -keysize 2048 -validity 10000 -storepass pukumeha123 -keypass pukumeha123 -dname "CN=Puku Puku Sona, O=Meha, C=BD"
-          "$BUILD_TOOLS/apksigner" sign --ks "$BUILD_DIR/ci.jks" --ks-key-alias pukumeha --ks-pass pass:pukumeha123 --key-pass pass:pukumeha123 --out "$OUT_APK" "$BUILD_DIR/aligned.apk"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$BUILD_DIR/release.jks"
+            "$BUILD_TOOLS/apksigner" sign --ks "$BUILD_DIR/release.jks" --ks-key-alias "${KEY_ALIAS:-pukumeha}" --ks-pass "pass:${KEYSTORE_PASS}" --key-pass "pass:${KEY_PASS:-$KEYSTORE_PASS}" --out "$OUT_APK" "$BUILD_DIR/aligned.apk"
+          else
+            echo "WARNING: ANDROID_KEYSTORE_BASE64 secret not set yet — using temporary CI key."
+            keytool -genkeypair -keystore "$BUILD_DIR/ci.jks" -alias pukumeha -keyalg RSA -keysize 2048 -validity 10000 -storepass pukumeha123 -keypass pukumeha123 -dname "CN=Puku Puku Sona, O=PukuPukuSona, C=BD"
+            "$BUILD_TOOLS/apksigner" sign --ks "$BUILD_DIR/ci.jks" --ks-key-alias pukumeha --ks-pass pass:pukumeha123 --key-pass pass:pukumeha123 --out "$OUT_APK" "$BUILD_DIR/aligned.apk"
+          fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: "পুকু পুকু সোনা ${{ steps.ver.outputs.tag }}"
-          body: "মেহার পুকু পুকু সোনা অ্যাপের নতুন আপডেট (${{ steps.ver.outputs.tag }})।"
-          files: PukuPukuSona-Meha.apk
+          body: "পুকু পুকু সোনা অ্যাপের নতুন ভার্সন (${{ steps.ver.outputs.tag }})।"
+          files: PukuPukuSona.apk
           make_latest: true

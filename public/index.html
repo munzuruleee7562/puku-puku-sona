@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="পুকু পুকু সোনা (Puku Puku Sona) — আপনার শিশুর কথা বলা, অনুভূতি বুঝতে পারা এবং খেলাধুলা ও শেখার স্মার্ট বন্ধু। আগে Android অ্যাপ, এরপর ডেস্কটপ রোবট বক্স।" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <title>পুকু পুকু সোনা — কথা বলা স্মার্ট বন্ধু</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap');
+
+    body {
+      font-family: 'Hind Siliguri', 'Space Grotesk', system-ui, sans-serif;
+      background: #0a0e17;
+      color: #f8fafc;
+      scroll-behavior: smooth;
+    }
+
+    /* Tactile Orange Bezel & White Shell (Original Puku Puku Sona Hardware Aesthetic) */
+    .puku-shell {
+      background: linear-gradient(160deg, #f8fafc 0%, #e2e8f0 68%, #cbd5e1 100%);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6), inset 0 2px 4px #fff;
+    }
+    .puku-bezel {
+      background: linear-gradient(145deg, #f36830 0%, #dc4f1b 62%, #c24112 100%);
+      box-shadow: inset 0 2px 3px rgba(255,255,255,0.35), inset 0 -5px 10px rgba(95,24,3,0.55);
+      position: relative;
+    }
+    .puku-bezel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: 0.14;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(255,255,255,0.65) 0.7px, transparent 0.7px),
+                        radial-gradient(rgba(0,0,0,0.5) 0.8px, transparent 0.8px);
+      background-size: 4px 4px;
+      background-position: 0 0, 2px 2px;
+    }
+    .puku-stand {
+      background: linear-gradient(180deg, #f1f5f9 0%, #dbe2ea 60%, #c0cbd8 100%);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.5), inset 0 2px 2px #fff;
+    }
+    #demoOled {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(0.8deg); }
+    }
+    @keyframes shakeDemo {
+      0%, 100% { transform: translateX(0) rotate(0); }
+      20% { transform: translateX(-14px) rotate(-6deg); }
+      40% { transform: translateX(14px) rotate(6deg); }
+      60% { transform: translateX(-10px) rotate(-4deg); }
+      80% { transform: translateX(10px) rotate(4deg); }
+    }
+    .hero-float { animation: floatSlow 3.8s ease-in-out infinite; }
+    .demo-shake { animation: shakeDemo 0.5s ease-in-out; }
+    .sec-num { font-family: 'Space Grotesk', monospace; }
+  </style>
+</head>
+<body class="antialiased selection:bg-orange-500/30">
+
+  <!-- Sticky Minimal Nav (baksho.tech inspired) -->
+  <nav class="sticky top-0 z-50 bg-[#0a0e17]/85 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <a href="#top" class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center text-base shadow">🧡</span>
+        <span class="font-bold text-base sm:text-lg tracking-tight text-white" data-i18n="brand">পুকু পুকু সোনা</span>
+      </a>
+
+      <div class="hidden md:flex items-center gap-6 text-sm text-slate-300">
+        <a href="#face" class="hover:text-white transition" data-i18n="nav_face">মুখভঙ্গি</a>
+        <a href="#senses" class="hover:text-white transition" data-i18n="nav_senses">কথা ও অনুভূতি</a>
+        <a href="#apps" class="hover:text-white transition" data-i18n="nav_apps">অ্যাপ ও গেমস</a>
+        <a href="#roadmap" class="hover:text-white transition" data-i18n="nav_road">রোডম্যাপ</a>
+        <a href="#faq" class="hover:text-white transition">FAQ</a>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="langToggle" onclick="toggleLang()" class="px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs font-semibold text-slate-200 hover:border-orange-500/60 transition cursor-pointer">
+          EN
+        </button>
+        <a href="#early-access" class="px-3.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs sm:text-sm font-bold transition shadow-md shadow-orange-500/20" data-i18n="nav_cta">
+          অ্যাপ নিন
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO SECTION -->
+  <header id="top" class="max-w-5xl mx-auto px-4 pt-12 pb-16 sm:pt-20 sm:pb-24">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <!-- Left Copy -->
+      <div class="lg:col-span-7 space-y-5 text-center lg:text-left">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/15 border border-orange-500/35 text-orange-300 text-xs font-semibold">
+          <span>✨</span>
+          <span data-i18n="badge">আগে মোবাইল অ্যাপ • এরপর ডেস্কটপ রোবট বক্স</span>
+        </div>
+
+        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.15] tracking-tight text-white" data-i18n="hero_title">
+          ছোট্ট বন্ধু,<br/>যে আপনার শিশুকে শোনে।
+        </h1>
+
+        <p class="text-base sm:text-lg text-slate-300 max-w-xl mx-auto lg:mx-0 leading-relaxed" data-i18n="hero_desc">
+          পুকু পুকু সোনা একটি বাংলায় কথা বলা স্মার্ট বন্ধু। পপ-আপ ছাড়াই নাম ধরে ডাকলে সাড়া দেয়, ছুঁলে আদুরে মুখভঙ্গি করে, ছড়া-গল্প শোনায়, আর ভবিষ্যতে আসছে আপনার শিশুর পড়ার টেবিলের আসল ডেস্কটপ রোবট হিসেবে।
+        </p>
+
+        <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
+          <a href="/app" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:opacity-95 text-white text-sm font-bold shadow-lg shadow-orange-500/25 transition" data-i18n="btn_try">
+            🚀 লাইভ অ্যাপ খুলে দেখুন
+          </a>
+          <a href="#early-access" class="px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-semibold transition" data-i18n="btn_waitlist">
+            📩 প্রি-অর্ডার / আপডেট লিস্ট
+          </a>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 pt-3 text-xs text-slate-400">
+          <span data-i18n="pill_1">✓ ৩৬+ পিক্সেল মুখভঙ্গি</span>
+          <span data-i18n="pill_2">✓ Talking Tom-স্টাইল Wake-Word</span>
+          <span data-i18n="pill_3">✓ GitHub থেকে অটো-আপডেট</span>
+        </div>
+      </div>
+
+      <!-- Right Interactive Live Puku Demo -->
+      <div class="lg:col-span-5 flex flex-col items-center">
+        <div id="demoSpeech" class="mb-4 px-4 py-2 rounded-2xl bg-slate-900 border border-cyan-500/30 text-cyan-200 text-xs sm:text-sm font-medium text-center min-h-[40px] flex items-center justify-center shadow-lg">
+          “আমাকে খোঁচা দাও, বা নিচের বাটনে চাপো!”
+        </div>
+
+        <div id="demoRig" class="hero-float cursor-pointer select-none" onclick="pokeDemo()" title="খোঁচা দিতে ক্লিক করুন">
+          <div class="puku-shell rounded-[2rem] p-2.5 sm:p-3">
+            <div class="puku-bezel w-64 h-48 sm:w-72 sm:h-52 rounded-[1.5rem] flex flex-col items-center justify-center px-5 pt-4 pb-6">
+              <div class="w-full h-32 bg-[#05070c] rounded-xl border-[3px] border-[#3d1708]/80 shadow-inner p-1.5 flex items-center justify-center">
+                <canvas id="demoOled" width="128" height="64" class="w-full h-full object-contain"></canvas>
+              </div>
+              <div class="absolute bottom-2.5 right-6 w-10 h-4 rounded bg-orange-700/90 border border-orange-950/60 shadow-inner"></div>
+            </div>
+          </div>
+        </div>
+        <div class="puku-stand w-64 sm:w-72 h-7 -mt-2.5 rounded-b-xl flex items-center justify-between px-4 text-[10px] font-bold text-slate-600">
+          <span>পুকু পুকু সোনা</span>
+          <span id="demoMoodLabel">খুশি</span>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-2 mt-5 text-xs">
+          <button onclick="pokeDemo()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer" data-i18n="act_poke">👆 খোঁচা দিন</button>
+          <button onclick="shakeDemo()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer" data-i18n="act_shake">🫨 ঝাঁকি দিন</button>
+          <button onclick="setDemoFace('love','আমি তোমাকে ভালোবাসি!')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer" data-i18n="act_love">❤️ আদর</button>
+          <button onclick="setDemoMsg('ki','hoyeche?')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer">💬 ki hoyeche?</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 01 FACE -->
+  <section id="face" class="border-t border-slate-800/80 py-16 sm:py-20">
+    <div class="max-w-5xl mx-auto px-4 space-y-6">
+      <div class="space-y-2">
+        <div class="sec-num text-xs font-bold tracking-widest text-orange-400">01 FACE</div>
+        <h2 class="text-2xl sm:text-4xl font-bold text-white" data-i18n="s1_title">এক ছোট্ট পর্দায় ছত্রিশটি জীবন্ত মুখ।</h2>
+        <p class="text-slate-400 max-w-2xl text-sm sm:text-base" data-i18n="s1_desc">
+          পিক্সেল ধরে আঁকা ১২৮×৬৪ OLED স্টাইলের চোখ। পুকু নিজে নিজেই চোখ পিটপিট করে, এদিক-ওদিক তাকায়, হাসে, অভিমান করে, রেগে যায়, আর একা পড়ে থাকলে ঘুমিয়ে পড়ে।
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 text-xs">
+        <button onclick="setDemoFace('happy','ইয়ে! আমি খুব খুশি!')" class="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-orange-500/60 flex flex-col items-center gap-1 cursor-pointer transition"><span class="text-2xl">😊</span><span>খুশি</span></button>
+        <button onclick="setDemoFace('laughing','হা হা হা! কী মজা!')" class="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-orange-500/60 flex flex-col items-center gap-1 cursor-pointer transition"><span class="text-2xl">😆</span><span>খিলখিল হাসি</span></button>
+        <button onclick="setDemoFace('love','অনেক অনেক ভালোবাসি!')" class="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-orange-500/60 flex flex-col items-center gap-1 cursor-pointer transition"><span class="text-2xl">😍</span><span>ভালোবাসা</span></button>
+        <button onclick="setDemoFace('sulky','হুম! আমি অভিমান করেছি!')" class="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-orange-500/60 flex flex-col items-center gap-1 cursor-pointer transition"><span class="text-2xl">😤</span><span>অভিমান</span></button>
+        <button onclick="setDemoFace('angry','আমি কিন্তু রাগ করেছি!')" class="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-orange-500/60 flex flex-col items-center gap-1 cursor-pointer transition"><span class="text-2xl">😠</span><span>রাগ</span></button>
+        <button onclick="setDemoFace('scared','আরে! ভয় পেলাম তো!')" class="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-orange-500/60 flex flex-col items-center gap-1 cursor-pointer transition"><span class="text-2xl">😨</span><span>ভয় পাওয়া</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 VOICE & SENSES -->
+  <section id="senses" class="border-t border-slate-800/80 py-16 sm:py-20 bg-slate-950/50">
+    <div class="max-w-5xl mx-auto px-4 space-y-8">
+      <div class="space-y-2">
+        <div class="sec-num text-xs font-bold tracking-widest text-orange-400">02 VOICE & SENSES</div>
+        <h2 class="text-2xl sm:text-4xl font-bold text-white" data-i18n="s2_title">কোনো পপ-আপ নেই। নাম ধরে ডাকলেই সাড়া।</h2>
+        <p class="text-slate-400 max-w-2xl text-sm sm:text-base" data-i18n="s2_desc">
+          Talking Tom-এর মতো পুকু পুকু সোনা সবসময় নীরবে শুনতে পারে। আলাদা করে Google পপ-আপ খুলতে হয় না—বলুন “পুকু পুকু সোনা, কেমন আছো?” আর সাথে সাথেই উত্তর পান।
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+        <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+          <div class="sec-num text-xs text-cyan-400 font-bold">2.1</div>
+          <h3 class="font-bold text-white">Always-Listening বাংলা ভয়েস</h3>
+          <p class="text-slate-400 text-xs leading-relaxed">“পুকু পুকু সোনা” বা “পুকু” নাম ধরে ডাকলে সাড়া দেয়। ৫টি ভয়েস স্টাইল (বেবি, মিষ্টি, স্বাভাবিক, কিউট রোবট, টেডি)।</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+          <div class="sec-num text-xs text-cyan-400 font-bold">2.2</div>
+          <h3 class="font-bold text-white">উপরে তুললে ভয়, আদরে হাসি</h3>
+          <p class="text-slate-400 text-xs leading-relaxed">আঙুল দিয়ে টেনে তুললে বা হাতে নিলে প্রথমে চমকে যায়, তারপর শান্তভাবে ধরে রাখলে খুশি হয়ে হাসে।</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+          <div class="sec-num text-xs text-cyan-400 font-bold">2.3</div>
+          <h3 class="font-bold text-white">ঝাঁকালে মাথা ঘোরে</h3>
+          <p class="text-slate-400 text-xs leading-relaxed">ফোন বা ডিভাইস ঝাঁকালে চোখে ঘূর্ণি ওঠে (@_@)। বারবার ঝাঁকাতে থাকলে তার শরীর খারাপ লাগে!</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+          <div class="sec-num text-xs text-cyan-400 font-bold">2.4</div>
+          <h3 class="font-bold text-white">উল্টে দিলে বিভ্রান্ত</h3>
+          <p class="text-slate-400 text-xs leading-relaxed">উল্টো করে ধরলে বিভ্রান্ত চোখে তাকায়, আবার সোজা করলে স্বস্তির নিঃশ্বাস ফেলে হাসে।</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+          <div class="sec-num text-xs text-cyan-400 font-bold">2.5</div>
+          <h3 class="font-bold text-white">অবহেলা করলে অভিমান</h3>
+          <p class="text-slate-400 text-xs leading-relaxed">অনেকক্ষণ পাত্তা না দিলে স্ক্রিনে “amake bhule gele?” লেখে, তারপর অভিমান করে ঘুমিয়ে পড়ে।</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+          <div class="sec-num text-xs text-cyan-400 font-bold">2.6</div>
+          <h3 class="font-bold text-white">স্মার্ট হোম লাইট-ফ্যান কন্ট্রোল</h3>
+          <p class="text-slate-400 text-xs leading-relaxed">“বেডরুমে লাইট জ্বালাও”, “রান্নাঘরের লাইট বন্ধ করো” বা “ডাইনিংয়ের ফ্যান অন করো”—সবই বাংলায়!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 APPS & GAMES -->
+  <section id="apps" class="border-t border-slate-800/80 py-16 sm:py-20">
+    <div class="max-w-5xl mx-auto px-4 space-y-8">
+      <div class="space-y-2">
+        <div class="sec-num text-xs font-bold tracking-widest text-orange-400">03 APPS & GAMES</div>
+        <h2 class="text-2xl sm:text-4xl font-bold text-white" data-i18n="s3_title">খেলা, শেখা ও প্রতিদিনের সঙ্গী।</h2>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+        <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1"><div class="text-xl">🎵</div><div class="font-bold text-white">বাংলা ছড়া ও গল্প</div><div class="text-slate-400">ঘুমের আগে মজার গল্প ও ছড়া</div></div>
+        <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1"><div class="text-xl">🐦</div><div class="font-bold text-white">পুকু ফ্ল্যাপ গেম</div><div class="text-slate-400">ট্যাপ করে পাখি ওড়ানো</div></div>
+        <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1"><div class="text-xl">🎲</div><div class="font-bold text-white">ঝাঁকিয়ে লুডুর ছক্কা</div><div class="text-slate-400">ফোন ঝাঁকালেই ছক্কা ওঠে</div></div>
+        <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1"><div class="text-xl">💧</div><div class="font-bold text-white">পানির তরল গেম</div><div class="text-slate-400">কাত করলে পর্দায় পানি গড়ায়</div></div>
+        <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1"><div class="text-xl">⏳</div><div class="font-bold text-white">পড়ার ফোকাস টাইমার</div><div class="text-slate-400">২৫ মিনিট মনোযোগ দিয়ে পড়া</div></div>
+        <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1"><div class="text-xl">🌬️</div><div class="font-bold text-white">শান্ত শ্বাসের খেলা</div><div class="text-slate-400">৪-৪-৪-৪ শ্বাস ব্যায়াম</div></div>
+        <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1"><div class="text-xl">🌤️</div><div class="font-bold text-white">ঘড়ি ও আবহাওয়া</div><div class="text-slate-400">সময়, তাপমাত্রা ও আর্দ্রতা</div></div>
+        <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1"><div class="text-xl">🔄</div><div class="font-bold text-white">ইন-অ্যাপ অটো আপডেট</div><div class="text-slate-400">Settings থেকে ১-ক্লিক আপডেট</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 ROADMAP (APP FIRST -> HARDWARE LATER) -->
+  <section id="roadmap" class="border-t border-slate-800/80 py-16 sm:py-20 bg-slate-950/50">
+    <div class="max-w-5xl mx-auto px-4 space-y-8">
+      <div class="space-y-2">
+        <div class="sec-num text-xs font-bold tracking-widest text-orange-400">04 ROADMAP</div>
+        <h2 class="text-2xl sm:text-4xl font-bold text-white">আগে মোবাইল অ্যাপ, এরপর ফিজিক্যাল বক্স।</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="p-6 rounded-3xl bg-slate-900 border border-orange-500/40 space-y-3">
+          <div class="inline-block px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 text-xs font-bold">ধাপ ১ • এখন চলছে</div>
+          <h3 class="text-xl font-bold text-white">পুকু পুকু সোনা Android অ্যাপ</h3>
+          <ul class="text-sm text-slate-300 space-y-1.5 list-disc list-inside">
+            <li>প্রতিটি শিশুর জন্য আলাদা নাম ও ভয়েস সেটআপ (Onboarding)</li>
+            <li>পপ-আপ ছাড়া Always-Listening বাংলা কথা বলা</li>
+            <li>৩৬+ পিক্সেল মুখ, গেমস, ছড়া-গল্প ও স্মার্ট হোম কন্ট্রোল</li>
+            <li>Settings থেকেই GitHub থেকে সরাসরি নতুন ভার্সন আপডেট</li>
+          </ul>
+          <a href="/app" class="inline-block mt-2 px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-bold transition">অ্যাপ প্রিভিউ খুলুন →</a>
+        </div>
+
+        <div class="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-3">
+          <div class="inline-block px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-xs font-bold">ধাপ ২ • শীঘ্রই আসছে</div>
+          <h3 class="text-xl font-bold text-white">হাতের তালুর মাপের ডেস্কটপ রোবট বক্স</h3>
+          <ul class="text-sm text-slate-400 space-y-1.5 list-disc list-inside">
+            <li>কমলা-সাদা ৩ডি প্রিন্টেড শেল (৬৫ × ৫৫ × ৬৫ মিমি)</li>
+            <li>১.৩" OLED স্ক্রিন, স্পিকার, মাইক্রোফোন ও ভাইব্রেশন মোটর</li>
+            <li>`ESP32-S3` + মোশন সেন্সর + `USB-C` রিচার্জেবল ব্যাটারি</li>
+            <li>পেছনে বাংলায় আপনার শিশুর নাম খোদাই করার সুবিধা</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 FAQ -->
+  <section id="faq" class="border-t border-slate-800/80 py-16 sm:py-20">
+    <div class="max-w-3xl mx-auto px-4 space-y-6">
+      <div>
+        <div class="sec-num text-xs font-bold tracking-widest text-orange-400">05 FAQ</div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">সাধারণ প্রশ্নোত্তর</h2>
+      </div>
+      <div class="space-y-3 text-sm">
+        <details class="p-4 rounded-2xl bg-slate-900 border border-slate-800 group" open>
+          <summary class="font-bold text-white cursor-pointer">পুকু পুকু সোনা কি যেকোনো শিশুর নাম ধরে ডাকতে পারবে?</summary>
+          <p class="text-slate-400 mt-2 text-xs leading-relaxed">হ্যাঁ! প্রথমবার অ্যাপটি খুললেই আপনার শিশুর ডাকনাম ও পছন্দের কণ্ঠ সেট করে নিতে পারবেন। Settings থেকে যেকোনো সময় নাম ও ভয়েস বদলানো যাবে।</p>
+        </details>
+        <details class="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+          <summary class="font-bold text-white cursor-pointer">দাম কত এবং কবে পাওয়া যাবে?</summary>
+          <p class="text-slate-400 mt-2 text-xs leading-relaxed">এখন আমরা Early Access ও প্রিভিউ ধাপে আছি—দাম এখনো চূড়ান্ত করা হয়নি। নিচের ফর্মে আপনার নাম ও নম্বর রেখে দিলে লঞ্চের সাথে সাথেই আপনাকে জানানো হবে।</p>
+        </details>
+        <details class="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+          <summary class="font-bold text-white cursor-pointer">নতুন আপডেট কীভাবে পাব?</summary>
+          <p class="text-slate-400 mt-2 text-xs leading-relaxed">Android অ্যাপের <b>Settings → আপডেট চেক করুন</b> বাটনে চাপলেই GitHub Releases থেকে সরাসরি সর্বশেষ ভার্সন আপডেট হয়ে যাবে।</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 EARLY ACCESS / WAITLIST (No price yet as requested) -->
+  <section id="early-access" class="border-t border-slate-800/80 py-16 sm:py-20 bg-gradient-to-b from-slate-950 to-[#0a0e17]">
+    <div class="max-w-xl mx-auto px-4">
+      <div class="p-6 sm:p-8 rounded-3xl bg-slate-900 border border-orange-500/35 shadow-2xl space-y-5">
+        <div class="text-center space-y-2">
+          <div class="sec-num text-xs font-bold tracking-widest text-orange-400">06 EARLY ACCESS</div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white">আর্লি অ্যাক্সেস ও আপডেট লিস্ট</h2>
+          <p class="text-xs sm:text-sm text-slate-400">দাম ও ফিজিক্যাল বক্সের ডেলিভারি শুরু হলে সবার আগে জানতে নিচে তথ্য দিন। (কোনো অগ্রিম পেমেন্ট নেই)</p>
+        </div>
+
+        <form id="waitlistForm" class="space-y-3" onsubmit="submitWaitlist(event)">
+          <input id="wlName" type="text" required placeholder="আপনার নাম" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-orange-500" />
+          <input id="wlPhone" type="tel" required placeholder="ফোন বা WhatsApp নম্বর (যেমন: 01XXXXXXXXX)" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-orange-500" />
+          <select id="wlInterest" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-200 focus:outline-none focus:border-orange-500">
+            <option value="app">শুধু মোবাইল অ্যাপ (আগে রিলিজ)</option>
+            <option value="both">মোবাইল অ্যাপ + ফিজিক্যাল রোবট বক্স</option>
+            <option value="hardware">শুধু ফিজিক্যাল ডেস্কটপ রোবট বক্স</option>
+          </select>
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-orange-500/25 cursor-pointer transition">
+            ✅ আর্লি অ্যাক্সেসে নাম লেখান
+          </button>
+        </form>
+        <div id="wlSuccess" class="hidden p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 text-xs text-center"></div>
+
+        <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-center gap-4 text-xs">
+          <a href="/app" class="text-orange-300 hover:underline font-semibold">🚀 লাইভ অ্যাপ প্রিভিউ</a>
+          <a href="https://github.com/munzuruleee7562/puku-puku-sona/releases/latest" target="_blank" rel="noopener" class="text-cyan-300 hover:underline font-semibold">📲 সর্বশেষ APK (GitHub)</a>
+          <a href="/privacy" class="text-slate-400 hover:text-white">প্রাইভেসি পলিসি</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="border-t border-slate-800/80 py-8 text-center text-xs text-slate-500 space-y-2">
+    <div class="text-slate-300 font-semibold">পুকু পুকু সোনা — প্রতিটি শিশুর ছোট্ট কথা বলা বন্ধু</div>
+    <div>© 2026 Puku Puku Sona • <a href="https://github.com/munzuruleee7562/puku-puku-sona" class="hover:text-slate-300 underline" target="_blank" rel="noopener">GitHub</a> • <a href="/privacy" class="hover:text-slate-300 underline">Privacy Policy</a></div>
+  </footer>
+
+  <script>
+    // Interactive 128x64 OLED Demo on Landing Page
+    const cvs = document.getElementById('demoOled');
+    const ctx = cvs.getContext('2d');
+    let demoFace = 'happy';
+    let demoMsg1 = '', demoMsg2 = '', demoMsgUntil = 0;
+    let blink = 1;
+
+    function pRect(x, y, w, h, c = '#22f3ff') {
+      ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+    function pEye(x, y, w, h) {
+      const rh = Math.max(2, Math.round(h));
+      ctx.fillStyle = '#22f3ff';
+      if (rh <= 4) { ctx.fillRect(x, y, w, rh); return; }
+      ctx.fillRect(x + 2, y, w - 4, rh); ctx.fillRect(x + 1, y + 1, w - 2, rh - 2); ctx.fillRect(x, y + 2, w, rh - 4);
+    }
+    function pHeart(cx, cy) {
+      const m = [" 111 111 ","111111111","111111111"," 1111111 ","  11111  ","   111   ","    1    "];
+      for (let r = 0; r < m.length; r++)
+        for (let c = 0; c < m[r].length; c++)
+          if (m[r][c] === '1') pRect(cx - 9 + c * 2, cy - 7 + r * 2, 2, 2);
+    }
+
+    function setDemoFace(f, text) {
+      demoFace = f;
+      demoMsgUntil = 0;
+      document.getElementById('demoSpeech').textContent = `“${text}”`;
+      document.getElementById('demoMoodLabel').textContent = f;
+    }
+    function setDemoMsg(l1, l2) {
+      demoFace = 'msg';
+      demoMsg1 = l1; demoMsg2 = l2;
+      demoMsgUntil = Date.now() + 3500;
+      document.getElementById('demoSpeech').textContent = `“${l1} ${l2}”`;
+    }
+    function pokeDemo() {
+      const picks = [
+        ['squint', 'হিহি! কাতুকুতু লাগছে তো!'],
+        ['love', 'আদরের জন্য ধন্যবাদ!'],
+        ['laughing', 'হা হা হা! আবার খোঁচা দাও!'],
+      ];
+      const p = picks[Math.floor(Math.random() * picks.length)];
+      setDemoFace(p[0], p[1]);
+    }
+    function shakeDemo() {
+      const rig = document.getElementById('demoRig');
+      rig.classList.remove('demo-shake'); void rig.offsetWidth; rig.classList.add('demo-shake');
+      setDemoFace('dizzy', 'ওরে বাবা! আমার মাথা ঘুরছে তো!');
+      setTimeout(() => { if (demoFace === 'dizzy') setDemoFace('happy', 'আহ, এবার ঠিক আছি!'); }, 2600);
+    }
+
+    setInterval(() => { blink = 0.08; setTimeout(() => blink = 1, 130); }, 3200);
+
+    function drawDemo(ms) {
+      const t = ms / 1000;
+      ctx.fillStyle = '#05070c'; ctx.fillRect(0, 0, 128, 64);
+      if (demoFace === 'msg' && Date.now() > demoMsgUntil) demoFace = 'happy';
+
+      if (demoFace === 'msg') {
+        ctx.fillStyle = '#22f3ff'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(demoMsg1, 64, 23); ctx.fillText(demoMsg2, 64, 43);
+      } else if (demoFace === 'love') {
+        pHeart(39, 28); pHeart(89, 28);
+        pRect(57, 42, 3, 3); pRect(60, 44, 8, 3); pRect(68, 42, 3, 3);
+      } else if (demoFace === 'squint') {
+        pRect(31, 22, 6, 3); pRect(36, 25, 6, 4); pRect(31, 29, 6, 3);
+        pRect(91, 22, 6, 3); pRect(86, 25, 6, 4); pRect(91, 29, 6, 3);
+        pRect(57, 42, 3, 3); pRect(60, 44, 8, 3); pRect(68, 42, 3, 3);
+      } else if (demoFace === 'laughing') {
+        const b = Math.round(Math.sin(t * 14) * 2);
+        [39, 89].forEach(ex => { pRect(ex-9, 28+b, 4, 4); pRect(ex-6, 25+b, 12, 4); pRect(ex+5, 28+b, 4, 4); });
+        pRect(55, 41+b, 18, 3); pRect(57, 44+b, 14, 4);
+      } else if (demoFace === 'sulky') {
+        pEye(26, 22, 19, 14); pEye(72, 22, 19, 14); pRect(52, 43, 9, 3);
+      } else if (demoFace === 'angry') {
+        pEye(29, 20, 20, 16); pEye(79, 20, 20, 16);
+        ctx.fillStyle = '#05070c';
+        ctx.beginPath(); ctx.moveTo(27,18); ctx.lineTo(51,18); ctx.lineTo(51,27); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(77,18); ctx.lineTo(101,18); ctx.lineTo(77,27); ctx.fill();
+        pRect(57, 45, 3, 2); pRect(60, 43, 8, 2); pRect(68, 45, 3, 2);
+      } else if (demoFace === 'scared') {
+        const j = Math.round(Math.sin(t * 42) * 2);
+        pEye(29+j, 17, 20, 22); pEye(79+j, 17, 20, 22);
+        pRect(35+j, 24, 8, 8, '#05070c'); pRect(85+j, 24, 8, 8, '#05070c');
+        pEye(59+j, 42, 10, 9); pRect(61+j, 44, 6, 5, '#05070c');
+      } else if (demoFace === 'dizzy') {
+        ctx.strokeStyle = '#22f3ff'; ctx.lineWidth = 2;
+        [39, 89].forEach((ex, i) => {
+          ctx.beginPath();
+          for (let a = 0; a < 10; a += 0.4) {
+            const r = 1 + a * 0.9;
+            const px = ex + Math.cos(a + t * (i ? -8 : 8)) * r;
+            const py = 28 + Math.sin(a + t * (i ? -8 : 8)) * r;
+            if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        });
+      } else {
+        const eh = Math.round(20 * blink);
+        pEye(28, 28 - eh/2, 22, eh); pEye(78, 28 - eh/2, 22, eh);
+        pRect(57, 41, 3, 3); pRect(60, 43, 8, 3); pRect(68, 41, 3, 3);
+      }
+      requestAnimationFrame(drawDemo);
+    }
+    requestAnimationFrame(drawDemo);
+
+    // Simple Bangla / EN Toggle
+    const I18N_EN = {
+      brand: 'Puku Puku Sona',
+      nav_face: 'Faces', nav_senses: 'Voice & Senses', nav_apps: 'Apps & Games', nav_road: 'Roadmap', nav_cta: 'Get App',
+      badge: 'Mobile App First • Desktop Robot Box Next',
+      hero_title: 'A little friend,<br/>who hears your child.',
+      hero_desc: 'Puku Puku Sona is a Bangla-speaking AI companion. No popups — just call its name to talk, tap to cuddle, enjoy rhymes & games, and soon bring it home as a palm-sized desktop robot box.',
+      btn_try: '🚀 Try Live App Preview', btn_waitlist: '📩 Join Early Access',
+      pill_1: '✓ 36+ Pixel Expressions', pill_2: '✓ Talking Tom Wake-Word', pill_3: '✓ GitHub In-App Updates',
+      act_poke: '👆 Poke', act_shake: '🫨 Shake', act_love: '❤️ Cuddle',
+      s1_title: '36 expressive faces on one tiny screen.',
+      s1_desc: 'Pixel-crafted 128×64 OLED style eyes. Puku blinks, smiles, sulks, gets angry, and dozes off when left alone.',
+      s2_title: 'No popups. Just call its name.',
+      s2_desc: 'Always-listening Bangla voice just like Talking Tom. Say “Puku Puku Sona, how are you?” and it answers naturally.',
+      s3_title: 'Play, learn, and grow every day.',
+    };
+    const I18N_BN = {};
+    document.querySelectorAll('[data-i18n]').forEach(el => { I18N_BN[el.dataset.i18n] = el.innerHTML; });
+    let curLang = 'bn';
+    function toggleLang() {
+      curLang = curLang === 'bn' ? 'en' : 'bn';
+      document.getElementById('langToggle').textContent = curLang === 'bn' ? 'EN' : 'বাংলা';
+      const dict = curLang === 'bn' ? I18N_BN : I18N_EN;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        if (dict[el.dataset.i18n]) el.innerHTML = dict[el.dataset.i18n];
+      });
+    }
+
+    // Early Access Waitlist (saves locally for preview; ready for Firestore hookup!)
+    function submitWaitlist(e) {
+      e.preventDefault();
+      const name = document.getElementById('wlName').value.trim();
+      const phone = document.getElementById('wlPhone').value.trim();
+      const interest = document.getElementById('wlInterest').value;
+      const ticket = 'PKS-' + Math.floor(1000 + Math.random() * 9000);
+      const list = JSON.parse(localStorage.getItem('puku_waitlist') || '[]');
+      list.push({ ticket, name, phone, interest, ts: new Date().toISOString() });
+      localStorage.setItem('puku_waitlist', JSON.stringify(list));
+      const box = document.getElementById('wlSuccess');
+      box.classList.remove('hidden');
+      box.innerHTML = `🎉 ধন্যবাদ <b>${name}</b>! আপনার আর্লি অ্যাক্সেস টিকিট নম্বর: <b>${ticket}</b>। লঞ্চ ও দাম নির্ধারণ হলেই আমরা আপনার সাথে যোগাযোগ করবো।`;
+      document.getElementById('waitlistForm').reset();
+    }
+  </script>
+</body>
+</html>

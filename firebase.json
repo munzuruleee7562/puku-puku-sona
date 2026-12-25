@@ -8,12 +8,20 @@
     ],
     "rewrites": [
       {
-        "source": "/desktop",
-        "destination": "/desktop.html"
+        "source": "/app",
+        "destination": "/app.html"
       },
       {
         "source": "/meha",
-        "destination": "/index.html"
+        "destination": "/app.html"
+      },
+      {
+        "source": "/privacy",
+        "destination": "/privacy.html"
+      },
+      {
+        "source": "/desktop",
+        "destination": "/desktop.html"
       }
     ],
     "headers": [
