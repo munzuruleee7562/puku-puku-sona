@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>পুকু পুকু সোনা — Smart Desktop Pet Robot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=VT323&display=swap');
+
+    body {
+      font-family: 'Hind Siliguri', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 30% 15%, #1e293b 0%, #0f172a 70%, #090d16 100%);
+      color: #f1f5f9;
+    }
+
+    /* 3D Printed Matte Orange Bezel Texture (matches reference photo!) */
+    .orange-bezel {
+      background: linear-gradient(145deg, #f0642d 0%, #db501d 60%, #c44314 100%);
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.35),
+        inset 0 -4px 8px rgba(105, 28, 4, 0.55),
+        0 10px 25px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+    .orange-bezel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: 0.14;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(255,255,255,0.6) 0.7px, transparent 0.7px),
+                        radial-gradient(rgba(0,0,0,0.5) 0.8px, transparent 0.8px);
+      background-size: 4px 4px;
+      background-position: 0 0, 2px 2px;
+    }
+
+    /* Cream/White 3D Printed Shell & Stand */
+    .white-shell {
+      background: linear-gradient(160deg, #f8fafc 0%, #e2e8f0 65%, #cbd5e1 100%);
+      box-shadow:
+        0 18px 36px rgba(0, 0, 0, 0.55),
+        inset 0 2px 4px rgba(255, 255, 255, 0.9);
+    }
+    .white-stand {
+      background: linear-gradient(180deg, #f1f5f9 0%, #dbe2ea 55%, #c3cdd9 100%);
+      box-shadow:
+        0 12px 24px rgba(0, 0, 0, 0.5),
+        inset 0 2px 2px rgba(255, 255, 255, 0.95);
+    }
+
+    /* Tactile Orange Pill Button (bottom right of front bezel) */
+    .bezel-pill-btn {
+      background: linear-gradient(180deg, #ee612a 0%, #d44a17 100%);
+      box-shadow:
+        inset 0 1px 1px rgba(255,255,255,0.35),
+        0 2px 3px rgba(70, 18, 2, 0.65);
+    }
+    .bezel-pill-btn:active {
+      transform: translateY(1.5px) scale(0.97);
+      box-shadow: inset 0 2px 4px rgba(60, 15, 0, 0.75);
+    }
+
+    /* Crisp Pixelated OLED Canvas */
+    #oledCanvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    @keyframes vibratePurr {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-1.2px, 0.8px); }
+      50% { transform: translate(1.2px, -0.8px); }
+      75% { transform: translate(-0.8px, -0.8px); }
+    }
+    @keyframes shakeBox {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      15% { transform: translateX(-16px) rotate(-7deg); }
+      30% { transform: translateX(16px) rotate(7deg); }
+      45% { transform: translateX(-14px) rotate(-6deg); }
+      60% { transform: translateX(14px) rotate(6deg); }
+      75% { transform: translateX(-8px) rotate(-3deg); }
+      90% { transform: translateX(8px) rotate(3deg); }
+    }
+    @keyframes spinFan {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes floatHeart {
+      0% { opacity: 1; transform: translateY(0) scale(0.8); }
+      100% { opacity: 0; transform: translateY(-55px) scale(1.35); }
+    }
+    .vibrate-active { animation: vibratePurr 0.09s linear infinite; }
+    .shake-active { animation: shakeBox 0.55s ease-in-out; }
+    .fan-spinning { animation: spinFan 0.55s linear infinite; }
+    .particle-float { animation: floatHeart 1.1s ease-out forwards; }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen p-3 sm:p-5 select-none">
+  <div class="max-w-7xl mx-auto space-y-4">
+
+    <!-- Top Header -->
+    <header class="bg-slate-900/85 backdrop-blur border border-slate-700/80 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center text-xl shadow-md">
+          🧡
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">পুকু পুকু সোনা</h1>
+            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/30">
+              Puku Puku Sona • v2.0
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">৩৬টি পিক্সেল মুখভঙ্গি • খাঁটি বাংলা কণ্ঠস্বর • অনুভূতি সেন্সর • স্মার্ট হোম লাইট-ফ্যান কন্ট্রোল</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Daughter Nickname Input -->
+        <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-1">
+          <span class="text-xs text-slate-400">👧 ডাকনাম:</span>
+          <input id="childNameInput" type="text" value="সোনামণি" class="w-24 bg-transparent text-xs font-semibold text-amber-300 focus:outline-none" title="পুকু এই নামে ডাকবে" />
+        </div>
+
+        <!-- Voice Pitch / Style -->
+        <select id="voicePitchMode" class="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-200 cursor-pointer focus:outline-none">
+          <option value="1.12">🎀 মিষ্টি পুকু কণ্ঠ (Cute Bangla)</option>
+          <option value="1.0">🗣️ স্বাভাবিক বাংলা কণ্ঠ (Natural)</option>
+        </select>
+
+        <!-- OLED Color Switcher -->
+        <select id="oledColorSelect" class="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-200 cursor-pointer focus:outline-none">
+          <option value="#22f3ff">🩵 সায়ান OLED (ছবির মতো)</option>
+          <option value="#f8fafc">🤍 সাদা OLED (Baksho স্টাইল)</option>
+          <option value="#ffb703">🧡 অ্যাম্বার OLED</option>
+        </select>
+
+        <button id="muteBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer">
+          🔊 কণ্ঠ: চালু
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- LEFT / CENTER STAGE (5 cols): Physical Puku Puku Sona Box + Senses -->
+      <section class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-between relative overflow-hidden shadow-xl">
+
+        <!-- Top Live Status Bar -->
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
+          <div class="flex items-center gap-1.5">
+            <span id="faceBadge" class="px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-medium">
+              😊 মুখ: খুশি (Happy)
+            </span>
+            <span id="hapticBadge" class="px-2 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 font-mono text-[11px]">
+              📳 শান্ত
+            </span>
+          </div>
+          <!-- Mood Memory Bar ("সে মনে রাখে") -->
+          <div class="flex items-center gap-1.5" title="যত্ন নিলে মেজাজ ভালো থাকে, ঝাঁকালে বা অবহেলা করলে কমে যায়">
+            <span class="text-slate-400 text-[11px]">মেজাজ:</span>
+            <div class="w-20 h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+              <div id="moodBar" class="h-full bg-gradient-to-r from-orange-400 to-emerald-400 transition-all duration-500" style="width: 85%"></div>
+            </div>
+            <span id="moodScoreTxt" class="text-[11px] font-mono text-emerald-300">৮৫%</span>
+          </div>
+        </div>
+
+        <!-- Spoken Bangla Bubble -->
+        <div id="speechBubble" class="w-full min-h-[54px] mb-3 px-4 py-2.5 rounded-2xl bg-slate-950/90 border border-slate-700/80 text-center text-sm text-cyan-100 flex items-center justify-center shadow-inner leading-relaxed">
+          “হ্যালো সোনামণি! আমি তোমার পুকু পুকু সোনা। আমার মাথায় আদর করে দেখো!”
+        </div>
+
+        <!-- THE PHYSICAL PUKU PUKU SONA DESKTOP CUBE -->
+        <div id="deskStage" class="relative py-4 flex flex-col items-center justify-center w-full">
+          <div id="particleContainer" class="absolute inset-0 pointer-events-none z-30 overflow-visible"></div>
+
+          <!-- Interactive Cube Wrapper (supports Lift, Flip, Tilt, Shake, Vibration) -->
+          <div id="cubeWrapper" class="relative z-20 transition-transform duration-300 ease-out cursor-grab active:cursor-grabbing">
+
+            <!-- Top Invisible Capacitive Touch Pad (TTP223) -->
+            <div id="headTouchPad" class="w-56 mx-auto h-6 -mb-2 relative z-30 cursor-pointer flex items-center justify-center group" title="মাথায় টোকা দিন বা হাত বুলিয়ে আদর করুন">
+              <span class="px-2.5 py-0.5 rounded-full bg-orange-500/20 border border-orange-400/40 text-[11px] text-orange-200 opacity-85 group-hover:opacity-100 group-hover:scale-105 transition">
+                👋 মাথায় ছুঁয়ে আদর করুন / টোকা দিন
+              </span>
+            </div>
+
+            <!-- White Outer Cube Shell -->
+            <div id="cubeBody" class="white-shell rounded-[2.1rem] p-2.5 sm:p-3 relative transition-transform duration-300">
+              <!-- Orange Textured Front Bezel (Exact Match to Reference Photo!) -->
+              <div class="orange-bezel w-64 h-52 sm:w-72 sm:h-56 rounded-[1.65rem] flex flex-col items-center justify-center relative px-5 pt-4 pb-6">
+
+                <!-- Recessed Black 128x64 OLED Window -->
+                <div class="w-full h-32 sm:h-36 bg-[#05070c] rounded-xl border-[3px] border-[#3d1708]/80 shadow-[inset_0_4px_14px_rgba(0,0,0,0.95)] flex flex-col items-center justify-between overflow-hidden relative p-1.5">
+                  <!-- Main 128x64 Pixel OLED Canvas -->
+                  <canvas id="oledCanvas" width="128" height="64" class="w-full h-full object-contain"></canvas>
+
+                  <!-- Bottom Realistic OLED Ribbon Bezel Hint (like photo) -->
+                  <div class="w-28 h-1 bg-amber-700/25 rounded-full shrink-0"></div>
+                </div>
+
+                <!-- Bottom-Right Tactile Orange Pill Button (Exact Match to Reference Photo!) -->
+                <button id="frontPillBtn" title="একবার চাপলে মিনি-অ্যাপ বদলাবে, ডাবল-ক্লিকে মুখে ফিরে আসবে"
+                  class="bezel-pill-btn absolute bottom-2.5 right-6 w-11 h-5 rounded-md border border-[#9e330b] cursor-pointer flex items-center justify-center group">
+                  <span class="w-5 h-0.5 rounded-full bg-orange-200/35 group-hover:bg-orange-100/70 transition"></span>
+                </button>
+
+                <!-- Subtle Mic Pinhole (bottom-left) -->
+                <div class="absolute bottom-4 left-7 flex items-center gap-1.5" title="INMP441 ডিজিটাল মাইক্রোফোন">
+                  <span id="micLed" class="w-1.5 h-1.5 rounded-full bg-slate-900/70"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- White L-Shaped Cradle Base Stand (Exact Match to Reference Photo!) -->
+          <div id="baseStand" class="white-stand w-64 sm:w-72 h-8 -mt-3 rounded-b-xl rounded-t-sm relative z-10 flex items-center justify-between px-4 border-t border-white/70">
+            <span class="text-[10px] font-semibold tracking-wider text-slate-500">পুকু পুকু সোনা</span>
+            <span id="irSensorTxt" class="text-[10px] font-mono text-slate-500">IR: টেবিলে আছে</span>
+          </div>
+
+          <!-- Desk Drop Shadow -->
+          <div id="deskShadow" class="w-60 h-3.5 bg-black/50 rounded-full blur-md mt-1 transition-all duration-300"></div>
+        </div>
+
+        <!-- Physical Sense Simulation Controls (Baksho + User Requested Senses!) -->
+        <div class="w-full space-y-2.5 pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>🤲 শারীরিক অনুভূতি পরীক্ষা করুন (`MPU6050` + `Touch` + `IR`):</span>
+            <button id="backViewBtn" class="text-[11px] text-orange-300 hover:underline cursor-pointer">পেছনের খোদাই দেখুন</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button onclick="triggerHeadTap()" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer">
+              👆 মাথায় টোকা
+            </button>
+            <button id="liftBtn" onclick="toggleLiftUp()" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer">
+              ⬆️ উপরে তুলুন
+            </button>
+            <button onclick="triggerShake()" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer">
+              🫨 ঝাঁকি দিন
+            </button>
+            <button id="flipBtn" onclick="toggleFlip()" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer">
+              🔄 উল্টে দিন
+            </button>
+          </div>
+
+          <!-- Tilt Slider (for Tilt-to-Scroll & Fluid/Game!) -->
+          <div class="flex items-center gap-3 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-slate-800/80 text-xs">
+            <span class="text-slate-400 shrink-0">↔️ কাত করুন (Tilt):</span>
+            <input id="tiltSlider" type="range" min="-25" max="25" value="0" class="w-full accent-orange-500 cursor-pointer" />
+            <button onclick="resetTilt()" class="text-[11px] text-slate-400 hover:text-white shrink-0 cursor-pointer">সোজা</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MIDDLE COLUMN (4 cols): Bangla Voice Chat + 36 Faces + Baksho Mini-Apps -->
+      <section class="lg:col-span-4 flex flex-col gap-4">
+
+        <!-- Voice & Text Conversation Box -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 shadow-xl">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">🎙️ পুকুর সাথে বাংলায় কথা বলুন</h2>
+              <p class="text-[11px] text-slate-400">ইমোশন বুঝবে, প্রশ্নের উত্তর দেবে ও লাইট-ফ্যান চালাবে</p>
+            </div>
+            <button id="micBtn" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-orange-500 hover:opacity-95 text-white text-xs font-bold shadow-md flex items-center gap-1.5 shrink-0 cursor-pointer transition">
+              🎤 মুখে বলুন
+            </button>
+          </div>
+
+          <!-- Conversation History -->
+          <div id="chatHistory" class="h-44 overflow-y-auto space-y-2 p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs">
+            <div class="text-cyan-300">🧡 <b>পুকু পুকু সোনা:</b> হ্যালো সোনামণি! আমি তোমার পুকু পুকু সোনা। আজ তোমার দিনটা কেমন যাচ্ছে?</div>
+          </div>
+
+          <!-- 1-Click Child & Smart Home Prompts -->
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="sendChat('বেডরুমে লাইট জ্বালাও')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px] hover:bg-amber-500/25 cursor-pointer">💡 বেডরুমে লাইট জ্বালাও</button>
+            <button onclick="sendChat('রান্নাঘরের লাইটটা বন্ধ করো')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px] hover:bg-amber-500/25 cursor-pointer">🍳 রান্নাঘর লাইট বন্ধ</button>
+            <button onclick="sendChat('ডাইনিংয়ের ফ্যানটা অন করো')" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[11px] hover:bg-cyan-500/25 cursor-pointer">🌀 ডাইনিং ফ্যান অন</button>
+            <button onclick="sendChat('আমার মন খারাপ আজ')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-[11px] hover:bg-slate-700 cursor-pointer">🥺 মন খারাপ</button>
+            <button onclick="sendChat('একটা মজার ছড়া বলো')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-[11px] hover:bg-slate-700 cursor-pointer">🎵 ছড়া বলো</button>
+            <button onclick="sendChat('আকাশ নীল কেন?')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-[11px] hover:bg-slate-700 cursor-pointer">❓ আকাশ নীল কেন?</button>
+            <button onclick="sendChat('বাইরের আবহাওয়া আর সময় বলো')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-[11px] hover:bg-slate-700 cursor-pointer">🌤️ সময় ও আবহাওয়া</button>
+            <button onclick="sendChat('১২ যোগ ১৫ কত হয়?')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-[11px] hover:bg-slate-700 cursor-pointer">🔢 ১২ + ১৫ কত?</button>
+          </div>
+
+          <!-- Input Box -->
+          <form id="chatForm" class="flex gap-2">
+            <input id="chatInput" type="text" placeholder="বাংলা বা Banglish-এ লিখুন (যেমন: bedroom e light off koro)..."
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-orange-500" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-bold transition cursor-pointer">
+              পাঠান
+            </button>
+          </form>
+        </div>
+
+        <!-- Mini-Apps & 36 Expressions Switcher -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 flex-1 shadow-xl">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">📟 পর্দার মোড ও ৩৬টি মুখভঙ্গি</h2>
+            <span class="text-[11px] text-slate-400">কমলা বাটনেও বদলানো যায়</span>
+          </div>
+
+          <!-- Baksho-Inspired Mini-App Bar -->
+          <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+            <button onclick="openApp('face')" id="appBtn_face" class="app-tab px-2 py-1.5 rounded-lg bg-orange-500 text-white font-semibold cursor-pointer">😊 মুখ</button>
+            <button onclick="openApp('clock')" id="appBtn_clock" class="app-tab px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">🕒 ঘড়ি</button>
+            <button onclick="openApp('weather')" id="appBtn_weather" class="app-tab px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">🌤️ আবহাওয়া</button>
+            <button onclick="openApp('pet')" id="appBtn_pet" class="app-tab px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">🍓 খাওয়ান</button>
+            <button onclick="openApp('dice')" id="appBtn_dice" class="app-tab px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">🎲 ছক্কা</button>
+            <button onclick="openApp('focus')" id="appBtn_focus" class="app-tab px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">⏳ পড়ার ঘড়ি</button>
+            <button onclick="openApp('breathe')" id="appBtn_breathe" class="app-tab px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">🌬️ শ্বাস</button>
+            <button onclick="openApp('fluid')" id="appBtn_fluid" class="app-tab px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">💧 তরল গেম</button>
+          </div>
+
+          <!-- 36 Pixel Expressions Scrollable Grid -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+              <span>৩৬টি পিক্সেল এক্সপ্রেশন ও স্ক্রিন বার্তা:</span>
+              <button onclick="showScreenNote('ki', 'hoyeche?')" class="text-cyan-300 hover:underline cursor-pointer">"ki hoyeche?" দেখান</button>
+            </div>
+            <div id="facesGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5 max-h-36 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN (3 cols): Live Smart Home Rooms (Bedroom, Kitchen, Dining) + Hardware Logs -->
+      <aside class="lg:col-span-3 flex flex-col gap-4">
+
+        <!-- Smart Home Live Rooms -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-xl">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-white">🏠 বাসার স্মার্ট সুইচবোর্ড</h2>
+              <p class="text-[11px] text-slate-400">মুখে বলুন বা সুইচে ক্লিক করে টেস্ট করুন</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono">
+              Wi-Fi Relay
+            </span>
+          </div>
+
+          <div id="smartHomeCards" class="space-y-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Weather & Calendar Summary Card -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-2 shadow-xl">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-slate-300 uppercase tracking-wider">🌤️ Wi-Fi সময় ও আবহাওয়া</h2>
+            <span id="liveClockSmall" class="text-xs font-mono text-cyan-300">--:--</span>
+          </div>
+          <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+            <div>
+              <div id="weatherTempTxt" class="text-xl font-bold text-white">--°C</div>
+              <div id="weatherCondTxt" class="text-xs text-slate-400">ঢাকা • আর্দ্রতা --%</div>
+            </div>
+            <div id="weatherIconBig" class="text-3xl">⛅</div>
+          </div>
+          <div id="banglaDateTxt" class="text-[11px] text-amber-300/90 text-center pt-0.5">বাংলা তারিখ লোড হচ্ছে...</div>
+        </div>
+
+        <!-- Hardware Relay & Sensor Telemetry -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-2 flex-1 shadow-xl">
+          <h2 class="text-xs font-bold text-slate-300">⚡ ESP32 / Relay লাইভ সিগন্যাল লগ</h2>
+          <div id="relayLogBox" class="h-28 overflow-y-auto bg-slate-950 border border-slate-800 rounded-xl p-2.5 font-mono text-[11px] text-slate-400 space-y-1">
+            <div>[READY] ESP32-S3 + 128x64 OLED booted</div>
+            <div>[WIFI] Connected • Smart Relay Ready</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Back Engraving Modal -->
+  <div id="backModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4" onclick="this.classList.add('hidden'); this.classList.remove('flex');">
+    <div class="white-shell text-slate-800 rounded-3xl p-6 max-w-sm w-full shadow-2xl border-4 border-slate-300 space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-300 pb-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">রোবটের পেছনের অংশ (Back Shell)</span>
+        <button onclick="document.getElementById('backModal').classList.add('hidden'); document.getElementById('backModal').classList.remove('flex');" class="text-slate-500 hover:text-slate-900 text-sm font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="bg-slate-200/80 rounded-2xl p-5 border border-slate-300 flex flex-col items-center gap-3 shadow-inner">
+        <div class="text-xl font-bold text-slate-700 tracking-wide" style="text-shadow: 0 1px 0 #fff;">পুকু পুকু সোনা</div>
+        <div class="text-[11px] text-slate-500">হাতে তৈরি স্মার্ট ডেস্কটপ বন্ধু • ৬৫ × ৫৫ × ৬৫ মিমি</div>
+        <div class="flex items-center gap-4 pt-2">
+          <!-- USB-C Port -->
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-9 h-3.5 rounded-full bg-slate-800 border-2 border-slate-500 flex items-center justify-center">
+              <div class="w-5 h-0.5 bg-slate-400 rounded-full"></div>
+            </div>
+            <span class="text-[10px] font-mono text-slate-600">USB-C চার্জ</span>
+          </div>
+          <!-- Power Slide Switch -->
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-7 h-3.5 rounded bg-slate-700 p-0.5 flex justify-end">
+              <div class="w-3 h-2.5 bg-orange-500 rounded-sm"></div>
+            </div>
+            <span class="text-[10px] font-mono text-slate-600">ON/OFF</span>
+          </div>
+          <!-- Speaker Grille -->
+          <div class="flex flex-col items-center gap-1">
+            <div class="grid grid-cols-3 gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+            </div>
+            <span class="text-[10px] font-mono text-slate-600">স্পিকার</span>
+          </div>
+        </div>
+      </div>
+      <p class="text-xs text-slate-600 text-center">ভেতরে ১০০০mAh রিচার্জেবল ব্যাটারি, ভাইব্রেশন মোটর, MPU6050 মোশন সেন্সর ও ESP32-S3 থাকবে।</p>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 36 PIXEL EXPRESSIONS CATALOG
+    // =========================================================================
+    const FACES = [
+      { id: 'happy',      emoji: '😊', bn: 'খুশি' },
+      { id: 'normal',     emoji: '🙂', bn: 'শান্ত' },
+      { id: 'laughing',   emoji: '😆', bn: 'খিলখিল হাসি' },
+      { id: 'squint',     emoji: '😣', bn: 'চোখ কুঁচকানো' },
+      { id: 'wink',       emoji: '😉', bn: 'চোখ মারা' },
+      { id: 'love',       emoji: '😍', bn: 'ভালোবাসা' },
+      { id: 'blush',      emoji: '🥰', bn: 'লজ্জা' },
+      { id: 'sulky',      emoji: '😤', bn: 'অভিমান' },
+      { id: 'angry',      emoji: '😠', bn: 'রাগ' },
+      { id: 'furious',    emoji: '🤬', bn: 'ভীষণ রাগ' },
+      { id: 'sad',        emoji: '😢', bn: 'মন খারাপ' },
+      { id: 'crying',     emoji: '😭', bn: 'কান্না' },
+      { id: 'worried',    emoji: '🥺', bn: 'খোঁজ নেওয়া' },
+      { id: 'surprised',  emoji: '😮', bn: 'অবাক' },
+      { id: 'scared',     emoji: '😨', bn: 'ভয় পাওয়া' },
+      { id: 'dizzy',      emoji: '😵‍💫', bn: 'মাথা ঘোরা' },
+      { id: 'sick',       emoji: '🤢', bn: 'শরীর খারাপ' },
+      { id: 'upside_down',emoji: '🙃', bn: 'উল্টো বিভ্রান্ত' },
+      { id: 'relief',     emoji: '😌', bn: 'স্বস্তি' },
+      { id: 'curious',    emoji: '🤨', bn: 'কৌতূহল' },
+      { id: 'suspicious', emoji: '😒', bn: 'সন্দেহ' },
+      { id: 'starry',     emoji: '🤩', bn: 'তারা চোখ' },
+      { id: 'proud',      emoji: '😎', bn: 'গর্বিত' },
+      { id: 'nerd',       emoji: '🤓', bn: 'পণ্ডিত' },
+      { id: 'singing',    emoji: '🎵', bn: 'গান গাওয়া' },
+      { id: 'yummy',      emoji: '😋', bn: 'মজা খাওয়া' },
+      { id: 'hungry',     emoji: '🤤', bn: 'ক্ষুধার্ত' },
+      { id: 'yawn',       emoji: '🥱', bn: 'হাই তোলা' },
+      { id: 'sleepy',     emoji: '😪', bn: 'ঝিমুনো' },
+      { id: 'sleeping',   emoji: '😴', bn: 'ঘুম' },
+      { id: 'lonely',     emoji: '😔', bn: 'একা একা' },
+      { id: 'cheeky',     emoji: '😜', bn: 'দুষ্টু' },
+      { id: 'cool',       emoji: '🕶️', bn: 'কুল সানগ্লাস' },
+      { id: 'breathing',  emoji: '🧘', bn: 'শান্ত শ্বাস' },
+      { id: 'listening',  emoji: '👂', bn: 'মন দিয়ে শোনা' },
+      { id: 'screen_msg', emoji: '💬', bn: 'স্ক্রিন মেসেজ' },
+    ];
+
+    const BN_NUM = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+    const toBnDigits = (n) => String(n).replace(/\d/g, d => BN_NUM[d]);
+
+    // Global Robot State
+    let state = {
+      app: 'face',            // face | clock | weather | pet | dice | focus | breathe | fluid
+      face: 'happy',
+      oledColor: '#22f3ff',
+      mood: 85,               // 0..100 ("সে মনে রাখে")
+      muted: false,
+      isSpeaking: false,
+      speakLevel: 0,          // 0..1 live audio RMS amplitude for lip-sync!
+      gazeX: 0,               // -8..8
+      gazeY: 0,               // -5..5
+      blinkFactor: 1,         // 1 = open, 0.05 = closed
+      lifted: false,
+      liftHoldTimer: null,
+      flipped: false,
+      tiltDeg: 0,
+      shakeCount: 0,
+      shakeDecayTimer: null,
+      lastInteraction: Date.now(),
+      neglectStage: 0,        // 0 = active, 1 = idlemsg, 2 = sulky complain, 3 = asleep
+      screenLine1: 'ki',
+      screenLine2: 'hoyeche?',
+      screenMsgUntil: 0,
+      diceValue: 6,
+      focusSecLeft: 25 * 60,
+      focusRunning: false,
+      petFeedAnim: 0,
+      fluidParticles: [],
+      weather: {
+        city: 'Dhaka', city_bn: 'ঢাকা', temp_c: 22.0, humidity: 76,
+        condition_en: 'Partly Cloudy', condition_bn: 'হালকা মেঘলা', icon: '⛅',
+        time_en: '12:00 PM', time_bn: 'দুপুর ১২:০০', date_bangla: '', date_short_en: ''
+      }
+    };
+
+    // Init fluid particles for Baksho-style Fluid tilt mini-game
+    for (let i = 0; i < 48; i++) {
+      state.fluidParticles.push({
+        x: 20 + (i % 12) * 7,
+        y: 34 + Math.floor(i / 12) * 6,
+        vx: 0, vy: 0
+      });
+    }
+
+    // Build 36 Faces Grid UI
+    const facesGrid = document.getElementById('facesGrid');
+    FACES.forEach((f, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'px-1.5 py-1.5 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/50 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer';
+      btn.title = `${idx + 1}. ${f.bn} (${f.id})`;
+      btn.innerHTML = `<span class="text-base leading-none">${f.emoji}</span><span class="text-[9px] text-slate-300 truncate w-full text-center">${f.bn}</span>`;
+      btn.onclick = () => {
+        touchInteraction();
+        state.app = 'face';
+        updateAppTabs();
+        if (f.id === 'screen_msg') {
+          const notes = [
+            ['ki', 'hoyeche?'],
+            ['din kemon', 'jacche?'],
+            ['pani', 'kheyecho?'],
+            ['amar sathe', 'khelbe?']
+          ];
+          const pick = notes[Math.floor(Math.random() * notes.length)];
+          showScreenNote(pick[0], pick[1], 4500);
+        } else {
+          setFace(f.id);
+          playCuteBeep(f.id);
+        }
+      };
+      facesGrid.appendChild(btn);
+    });
+
+    // =========================================================================
+    // 2. AUDIO ENGINE: REAL BANGLADESHI BANGLA TTS (/api/tts) + LIP-SYNC + SFX
+    // =========================================================================
+    let audioCtx = null;
+    let currentSource = null;
+    let analyser = null;
+    let dataArray = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        dataArray = new Uint8Array(analyser.frequencyBinCount);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playCuteBeep(kind = 'tap') {
+      if (state.muted) return;
+      try {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (kind === 'angry' || kind === 'sulky' || kind === 'sick') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.linearRampToValueAtTime(160, now + 0.18);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now); osc.stop(now + 0.2);
+        } else if (kind === 'scared' || kind === 'dizzy') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.22);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.start(now); osc.stop(now + 0.24);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(580, now);
+          osc.frequency.exponentialRampToValueAtTime(960, now + 0.11);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.start(now); osc.stop(now + 0.13);
+        }
+      } catch (e) {}
+    }
+
+    async function speakBangla(text) {
+      document.getElementById('speechBubble').textContent = `“${text}”`;
+      if (state.muted || !text) return;
+
+      try {
+        ensureAudio();
+        if (currentSource) {
+          try { currentSource.stop(); } catch (e) {}
+          currentSource = null;
+        }
+        state.isSpeaking = true;
+
+        const resp = await fetch(`/api/tts?text=${encodeURIComponent(text)}`);
+        if (!resp.ok) throw new Error('TTS HTTP error');
+        const arrBuf = await resp.arrayBuffer();
+        const audioBuf = await audioCtx.decodeAudioData(arrBuf);
+
+        const source = audioCtx.createBufferSource();
+        source.buffer = audioBuf;
+        const rate = parseFloat(document.getElementById('voicePitchMode').value || '1.12');
+        source.playbackRate.value = rate;
+
+        source.connect(analyser);
+        analyser.connect(audioCtx.destination);
+        currentSource = source;
+
+        source.onended = () => {
+          if (currentSource === source) {
+            state.isSpeaking = false;
+            state.speakLevel = 0;
+            currentSource = null;
+          }
+        };
+        source.start(0);
+      } catch (err) {
+        state.isSpeaking = false;
+        state.speakLevel = 0;
+      }
+    }
+
+    function updateLipSync() {
+      if (!state.isSpeaking || !analyser || !dataArray) {
+        state.speakLevel = 0;
+        return;
+      }
+      analyser.getByteTimeDomainData(dataArray);
+      let sum = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        const v = (dataArray[i] - 128) / 128;
+        sum += v * v;
+      }
+      const rms = Math.sqrt(sum / dataArray.length);
+      state.speakLevel = Math.min(1, rms * 4.5);
+    }
+
+    // =========================================================================
+    // 3. HAPTIC VIBRATION & MOOD MEMORY ("সে মনে রাখে")
+    // =========================================================================
+    function triggerHaptic(pattern = 'short') {
+      const cubeBody = document.getElementById('cubeBody');
+      const badge = document.getElementById('hapticBadge');
+      cubeBody.classList.add('vibrate-active');
+      badge.textContent = pattern === 'purr' ? '📳 আদুরে কাঁপুনি' : '📳 ভাইব্রেশন!';
+      badge.className = 'px-2 py-1 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/40 font-mono text-[11px]';
+
+      if (navigator.vibrate) {
+        if (pattern === 'purr') navigator.vibrate([40, 30, 40, 30, 60]);
+        else if (pattern === 'double') navigator.vibrate([50, 40, 50]);
+        else navigator.vibrate(45);
+      }
+
+      const dur = pattern === 'purr' ? 650 : 280;
+      setTimeout(() => {
+        cubeBody.classList.remove('vibrate-active');
+        badge.textContent = '📳 শান্ত';
+        badge.className = 'px-2 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 font-mono text-[11px]';
+      }, dur);
+    }
+
+    function adjustMood(delta) {
+      state.mood = Math.max(10, Math.min(100, state.mood + delta));
+      document.getElementById('moodBar').style.width = `${state.mood}%`;
+      document.getElementById('moodScoreTxt').textContent = `${toBnDigits(state.mood)}%`;
+    }
+
+    function spawnFloatingEmoji(emoji) {
+      const container = document.getElementById('particleContainer');
+      const el = document.createElement('div');
+      el.className = 'absolute text-2xl particle-float pointer-events-none';
+      el.style.left = `${38 + Math.random() * 24}%`;
+      el.style.top = '18%';
+      el.textContent = emoji;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
+    }
+
+    function setFace(faceId) {
+      state.face = faceId;
+      const meta = FACES.find(f => f.id === faceId) || FACES[0];
+      document.getElementById('faceBadge').textContent = `${meta.emoji} মুখ: ${meta.bn}`;
+    }
+
+    function showScreenNote(line1, line2 = '', durationMs = 4200) {
+      state.app = 'face';
+      updateAppTabs();
+      state.screenLine1 = line1;
+      state.screenLine2 = line2;
+      state.screenMsgUntil = Date.now() + durationMs;
+      setFace('screen_msg');
+    }
+
+    function touchInteraction() {
+      state.lastInteraction = Date.now();
+      if (state.neglectStage === 3) {
+        // Wake up from sleep!
+        setFace('surprised');
+        setTimeout(() => setFace('happy'), 700);
+      }
+      state.neglectStage = 0;
+    }
+
+    // =========================================================================
+    // 4. PHYSICAL SENSES: HEAD TAP, LIFT UP, SHAKE, FLIP, TILT
+    // =========================================================================
+    function getChildName() {
+      return document.getElementById('childNameInput').value.trim() || 'সোনামণি';
+    }
+
+    function applyCubeTransform() {
+      const wrapper = document.getElementById('cubeWrapper');
+      const shadow = document.getElementById('deskShadow');
+      const yLift = state.lifted ? -44 : 0;
+      const rotFlip = state.flipped ? 180 : 0;
+      const totalRot = rotFlip + Number(state.tiltDeg);
+      wrapper.style.transform = `translateY(${yLift}px) rotate(${totalRot}deg)`;
+      shadow.style.transform = state.lifted ? 'scale(0.65)' : 'scale(1)';
+      shadow.style.opacity = state.lifted ? '0.25' : '0.55';
+    }
+
+    // 4.1 Head Tap / Petting
+    function triggerHeadTap() {
+      touchInteraction();
+      playCuteBeep('tap');
+      triggerHaptic('purr');
+      adjustMood(5);
+      spawnFloatingEmoji('💖');
+
+      const name = getChildName();
+      const responses = [
+        { face: 'squint', msg: `হিহি! মাথায় আদর করে দেওয়ার জন্য ধন্যবাদ ${name}!`, note: null },
+        { face: 'love',   msg: `আহা! তোমার হাতের স্পর্শটা খুব মিষ্টি ${name}!`, note: null },
+        { face: 'curious',msg: `কী হয়েছে ${name}? কিছু বলবে আমাকে?`, note: ['ki', 'hoyeche?'] },
+        { face: 'laughing',msg: `গুদুগুদু লাগছে তো! হা হা হা!`, note: null },
+      ];
+      const pick = responses[Math.floor(Math.random() * responses.length)];
+      if (pick.note) {
+        showScreenNote(pick.note[0], pick.note[1], 2800);
+      } else {
+        state.app = 'face';
+        updateAppTabs();
+        setFace(pick.face);
+      }
+      speakBangla(pick.msg);
+      logHardware(`[TOUCH] GPIO4 HIGH -> Face: ${pick.face.toUpperCase()}`);
+    }
+
+    document.getElementById('headTouchPad').addEventListener('click', triggerHeadTap);
+
+    // 4.2 Lift Up (Pick up from table: startled/scared first, then happy if held gently!)
+    function toggleLiftUp() {
+      touchInteraction();
+      state.lifted = !state.lifted;
+      const btn = document.getElementById('liftBtn');
+      const irTxt = document.getElementById('irSensorTxt');
+      applyCubeTransform();
+
+      if (state.lifted) {
+        btn.classList.add('bg-orange-500', 'text-white');
+        irTxt.textContent = 'IR: শূন্যে তোলা!';
+        state.app = 'face';
+        updateAppTabs();
+        setFace('scared');
+        triggerHaptic('double');
+        playCuteBeep('scared');
+        speakBangla(`আরে আরে! হঠাৎ উপরে তুললে আমার ভয় লাগে তো ${getChildName()}! আস্তে করে ধরো!`);
+        logHardware(`[IR+IMU] Lift detected! Z-accel spike -> SCARED`);
+
+        // Like Baksho: after initial startle, if still held gently, smiles happily!
+        clearTimeout(state.liftHoldTimer);
+        state.liftHoldTimer = setTimeout(() => {
+          if (state.lifted && !state.flipped) {
+            setFace('happy');
+            spawnFloatingEmoji('✨');
+          }
+        }, 3800);
+      } else {
+        clearTimeout(state.liftHoldTimer);
+        btn.classList.remove('bg-orange-500', 'text-white');
+        irTxt.textContent = 'IR: টেবিলে আছে';
+        setFace('relief');
+        playCuteBeep('tap');
+        speakBangla('যাক বাঁচলাম! টেবিলে নামিয়ে দেওয়ার জন্য ধন্যবাদ!');
+        logHardware(`[IR] Table surface restored -> RELIEF`);
+        setTimeout(() => { if (!state.lifted) setFace('happy'); }, 2200);
+      }
+    }
+
+    // 4.3 Progressive Shake (1-2 shakes = dizzy, 3+ shakes = nauseous/sick!)
+    function triggerShake() {
+      touchInteraction();
+      state.shakeCount++;
+      clearTimeout(state.shakeDecayTimer);
+      state.shakeDecayTimer = setTimeout(() => { state.shakeCount = 0; }, 7000);
+
+      const cubeBody = document.getElementById('cubeBody');
+      cubeBody.classList.remove('shake-active');
+      void cubeBody.offsetWidth;
+      cubeBody.classList.add('shake-active');
+      triggerHaptic('double');
+
+      if (state.app === 'dice') {
+        rollDiceNow();
+        return;
+      }
+
+      state.app = 'face';
+      updateAppTabs();
+
+      if (state.shakeCount >= 3) {
+        setFace('sick');
+        adjustMood(-10);
+        playCuteBeep('sick');
+        speakBangla('উফ! আর ঝাঁকি দিও না প্লিজ, আমার শরীর খারাপ লাগছে, বমি চলে আসবে তো!');
+        logHardware(`[MPU6050] Repeated high-G shake (${state.shakeCount}x) -> SICK`);
+      } else {
+        setFace('dizzy');
+        adjustMood(-4);
+        playCuteBeep('dizzy');
+        speakBangla('ওরে বাবা! এত জোরে ঝাঁকি দিলে তো আমার মাথা ঘুরছে!');
+        logHardware(`[MPU6050] Gyro shake > 2.4g -> DIZZY`);
+        setTimeout(() => {
+          if (state.face === 'dizzy') setFace('normal');
+        }, 4200);
+      }
+    }
+
+    // 4.4 Flip Upside Down (Baksho Sense 2.4)
+    function toggleFlip() {
+      touchInteraction();
+      state.flipped = !state.flipped;
+      const btn = document.getElementById('flipBtn');
+      applyCubeTransform();
+
+      if (state.flipped) {
+        btn.classList.add('bg-orange-500', 'text-white');
+        if (state.app === 'focus') {
+          state.focusRunning = true;
+          speakBangla('ফ্লিপ টাইমার চালু হয়েছে! মন দিয়ে পড়াশোনা করো সোনামণি!');
+          return;
+        }
+        state.app = 'face';
+        updateAppTabs();
+        setFace('upside_down');
+        triggerHaptic('short');
+        playCuteBeep('dizzy');
+        speakBangla('এই! আমাকে উল্টো করে রাখলে কেন? সব উল্টো দেখছি তো!');
+        logHardware(`[MPU6050] Z-gravity = -1.0g (Upside Down) -> CONFUSED`);
+      } else {
+        btn.classList.remove('bg-orange-500', 'text-white');
+        setFace('relief');
+        playCuteBeep('tap');
+        speakBangla('আহ, এবার সোজা হয়ে স্বস্তি পেলাম!');
+        logHardware(`[MPU6050] Z-gravity = +1.0g -> UPRIGHT RELIEF`);
+        setTimeout(() => { if (!state.flipped) setFace('happy'); }, 2200);
+      }
+    }
+
+    // 4.5 Tilt Control & Drag Gestures on Cube
+    document.getElementById('tiltSlider').addEventListener('input', (e) => {
+      touchInteraction();
+      state.tiltDeg = Number(e.target.value);
+      applyCubeTransform();
+    });
+    function resetTilt() {
+      state.tiltDeg = 0;
+      document.getElementById('tiltSlider').value = 0;
+      applyCubeTransform();
+    }
+
+    // Mouse Drag on Cube: Drag Up to Lift, Rapid Left-Right to Shake!
+    let dragInfo = { active: false, startY: 0, lastX: 0, reversals: 0, lastDir: 0 };
+    const cubeWrapperEl = document.getElementById('cubeWrapper');
+    cubeWrapperEl.addEventListener('mousedown', (e) => {
+      if (e.target.closest('#frontPillBtn') || e.target.closest('#headTouchPad')) return;
+      dragInfo = { active: true, startY: e.clientY, lastX: e.clientX, reversals: 0, lastDir: 0 };
+    });
+    window.addEventListener('mousemove', (e) => {
+      // Eye cursor tracking
+      const rect = document.getElementById('oledCanvas').getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      state.gazeX = Math.max(-7, Math.min(7, (e.clientX - cx) / 38));
+      state.gazeY = Math.max(-4, Math.min(4, (e.clientY - cy) / 38));
+
+      if (!dragInfo.active) return;
+      const dy = e.clientY - dragInfo.startY;
+      if (dy < -48 && !state.lifted) {
+        dragInfo.active = false;
+        toggleLiftUp();
+        return;
+      }
+      const dx = e.clientX - dragInfo.lastX;
+      if (Math.abs(dx) > 22) {
+        const dir = dx > 0 ? 1 : -1;
+        if (dragInfo.lastDir && dir !== dragInfo.lastDir) {
+          dragInfo.reversals++;
+          if (dragInfo.reversals >= 3) {
+            dragInfo.active = false;
+            triggerShake();
+            return;
+          }
+        }
+        dragInfo.lastDir = dir;
+        dragInfo.lastX = e.clientX;
+      }
+    });
+    window.addEventListener('mouseup', () => { dragInfo.active = false; });
+
+    // Front Orange Pill Button: Click cycles apps, Double-click returns to Face!
+    const appOrder = ['face', 'clock', 'weather', 'pet', 'dice', 'focus', 'breathe', 'fluid'];
+    let pillClickTimer = null;
+    document.getElementById('frontPillBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      touchInteraction();
+      playCuteBeep('tap');
+      if (pillClickTimer) {
+        clearTimeout(pillClickTimer);
+        pillClickTimer = null;
+        openApp('face');
+        return;
+      }
+      pillClickTimer = setTimeout(() => {
+        pillClickTimer = null;
+        const nextIdx = (appOrder.indexOf(state.app) + 1) % appOrder.length;
+        openApp(appOrder[nextIdx]);
+      }, 230);
+    });
+
+    function openApp(appName) {
+      touchInteraction();
+      state.app = appName;
+      updateAppTabs();
+      playCuteBeep('tap');
+      logHardware(`[BUTTON] Mode switched -> ${appName.toUpperCase()}`);
+
+      if (appName === 'pet') {
+        state.petFeedAnim = Date.now() + 2600;
+        adjustMood(6);
+        spawnFloatingEmoji('🍓');
+        speakBangla(`ইয়াম ইয়াম! স্ট্রবেরিটা খেতে দারুণ মজা হয়েছে ${getChildName()}!`);
+      } else if (appName === 'dice') {
+        rollDiceNow();
+      } else if (appName === 'focus') {
+        state.focusRunning = true;
+      }
+    }
+
+    function updateAppTabs() {
+      document.querySelectorAll('.app-tab').forEach(btn => {
+        btn.className = 'app-tab px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer';
+      });
+      const active = document.getElementById(`appBtn_${state.app}`);
+      if (active) {
+        active.className = 'app-tab px-2 py-1.5 rounded-lg bg-orange-500 text-white font-semibold cursor-pointer';
+      }
+    }
+
+    function rollDiceNow() {
+      state.diceValue = 1 + Math.floor(Math.random() * 6);
+      triggerHaptic('double');
+      playCuteBeep('tap');
+      speakBangla(`ছক্কায় পড়েছে ${toBnDigits(state.diceValue)}!`);
+    }
+
+    // =========================================================================
+    // 5. AUTONOMOUS IDLE ANIMATIONS & NEGLECT COMPLAINT TIMER
+    // =========================================================================
+    setInterval(() => {
+      // Natural blinking
+      if (state.face !== 'sleeping' && state.face !== 'sleepy') {
+        state.blinkFactor = 0.06;
+        setTimeout(() => { state.blinkFactor = 1; }, 130);
+      }
+    }, 3400);
+
+    setInterval(() => {
+      if (state.focusRunning && state.focusSecLeft > 0) {
+        state.focusSecLeft--;
+      }
+
+      if (state.app !== 'face' || state.isSpeaking || state.lifted || state.flipped) return;
+      const idleSec = (Date.now() - state.lastInteraction) / 1000;
+
+      // Stage 1: Alone for 12s -> cute self animations & checking in screen text!
+      if (idleSec > 12 && state.neglectStage === 0) {
+        state.neglectStage = 1;
+        const idleActs = [
+          () => showScreenNote('ki', 'hoyeche?', 3600),
+          () => showScreenNote('din kemon', 'jacche?', 3600),
+          () => showScreenNote('pani', 'kheyecho?', 3600),
+          () => setFace('curious'),
+          () => setFace('singing'),
+          () => setFace('wink'),
+        ];
+        idleActs[Math.floor(Math.random() * idleActs.length)]();
+      }
+      // Stage 2: Ignored for 32s -> Sulky complaint ("অনেকক্ষণ পাত্তা না দিলে সেটাও জানিয়ে দেবে"!)
+      else if (idleSec > 32 && state.neglectStage === 1) {
+        state.neglectStage = 2;
+        adjustMood(-5);
+        showScreenNote('amake', 'bhule gele?', 4500);
+        setTimeout(() => { if (state.neglectStage === 2) setFace('sulky'); }, 4600);
+        speakBangla(`এই ${getChildName()}, অনেকক্ষণ ধরে আমাকে কোনো পাত্তাই দিচ্ছো না! আমাকে কি ভুলেই গেলে?`);
+        logHardware(`[IDLE] Neglect threshold reached -> SULKY ALERT`);
+      }
+      // Stage 3: Ignored for 65s -> Yawns and falls asleep
+      else if (idleSec > 65 && state.neglectStage === 2) {
+        state.neglectStage = 3;
+        setFace('yawn');
+        setTimeout(() => {
+          if (state.neglectStage === 3) setFace('sleeping');
+        }, 2500);
+      }
+    }, 1000);
+
+    // =========================================================================
+    // 6. 128x64 PIXEL OLED CANVAS RENDERER (36 EXPRESSIONS + MINI APPS)
+    // =========================================================================
+    const canvas = document.getElementById('oledCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function pRect(x, y, w, h, col = state.oledColor) {
+      ctx.fillStyle = col;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function pRoundedEye(x, y, w, h, col = state.oledColor) {
+      const rx = Math.round(x), ry = Math.round(y), rw = Math.round(w), rh = Math.max(2, Math.round(h));
+      ctx.fillStyle = col;
+      if (rh <= 4) {
+        ctx.fillRect(rx, ry, rw, rh);
+        return;
+      }
+      ctx.fillRect(rx + 2, ry, rw - 4, rh);
+      ctx.fillRect(rx + 1, ry + 1, rw - 2, rh - 2);
+      ctx.fillRect(rx, ry + 2, rw, rh - 4);
+    }
+
+    function drawPixelText(txt, x, y, size = 10, align = 'center') {
+      ctx.fillStyle = state.oledColor;
+      ctx.font = `bold ${size}px "VT323", monospace`;
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, Math.round(x), Math.round(y));
+    }
+
+    function drawHeartPixel(cx, cy) {
+      const pattern = [
+        " 111 111 ",
+        "111111111",
+        "111111111",
+        " 1111111 ",
+        "  11111  ",
+        "   111   ",
+        "    1    "
+      ];
+      for (let r = 0; r < pattern.length; r++) {
+        for (let c = 0; c < pattern[r].length; c++) {
+          if (pattern[r][c] === '1') pRect(cx - 9 + c * 2, cy - 7 + r * 2, 2, 2);
+        }
+      }
+    }
+
+    function drawStarPixel(cx, cy) {
+      pRect(cx - 1, cy - 8, 3, 17);
+      pRect(cx - 8, cy - 1, 17, 3);
+      pRect(cx - 5, cy - 5, 11, 11);
+    }
+
+    function drawSpiralEye(cx, cy, t) {
+      ctx.strokeStyle = state.oledColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let a = 0; a < Math.PI * 3.5; a += 0.35) {
+        const rad = 1.2 + a * 0.95;
+        const px = cx + Math.cos(a + t * 8) * rad;
+        const py = cy + Math.sin(a + t * 8) * rad;
+        if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    function drawMouth(mx, my, defaultType, t) {
+      // Live Lip-Sync override whenever Puku is speaking!
+      if (state.isSpeaking && state.speakLevel > 0.04) {
+        const openH = Math.max(2, Math.min(10, Math.round(state.speakLevel * 12)));
+        pRoundedEye(mx - 7, my - Math.floor(openH / 2), 14, openH);
+        if (openH >= 5) {
+          pRect(mx - 5, my - Math.floor(openH / 2) + 2, 10, openH - 4, '#05070c');
+        }
+        return;
+      }
+
+      if (defaultType === 'smile') {
+        // Exact cute pixel smile from reference image.png!
+        pRect(mx - 7, my - 1, 3, 3);
+        pRect(mx - 4, my + 1, 8, 3);
+        pRect(mx + 4, my - 1, 3, 3);
+      } else if (defaultType === 'big_smile') {
+        pRect(mx - 9, my - 2, 18, 3);
+        pRect(mx - 7, my + 1, 14, 4);
+        pRect(mx - 4, my + 5, 8, 2);
+      } else if (defaultType === 'frown') {
+        pRect(mx - 7, my + 2, 3, 2);
+        pRect(mx - 4, my, 8, 2);
+        pRect(mx + 4, my + 2, 3, 2);
+      } else if (defaultType === 'pout') {
+        pRect(mx - 2, my + 1, 8, 2);
+        pRect(mx + 5, my + 2, 2, 2);
+      } else if (defaultType === 'open_o') {
+        pRoundedEye(mx - 5, my - 4, 10, 9);
+        pRect(mx - 3, my - 2, 6, 5, '#05070c');
+      } else if (defaultType === 'wavy') {
+        for (let i = -8; i <= 6; i += 4) {
+          pRect(mx + i, my + ((i / 4) % 2 === 0 ? 0 : 2), 4, 2);
+        }
+      } else if (defaultType === 'tongue') {
+        pRect(mx - 7, my - 1, 14, 2);
+        pRect(mx - 2, my + 1, 6, 5);
+      } else if (defaultType === 'flat') {
+        pRect(mx - 6, my + 1, 12, 2);
+      }
+    }
+
+    function renderFaceMode(t) {
+      // Auto-expire temporary screen message back to happy/worried face
+      let f = state.face;
+      if (f === 'screen_msg' && state.screenMsgUntil > 0 && Date.now() > state.screenMsgUntil) {
+        state.screenMsgUntil = 0;
+        state.face = 'happy';
+        f = 'happy';
+      }
+
+      // Screen text message mode (Exact match to reference image_2.png: "ki / hoyeche?")
+      if (f === 'screen_msg') {
+        if (state.screenLine2) {
+          drawPixelText(state.screenLine1, 64, 23, 19);
+          drawPixelText(state.screenLine2, 64, 43, 19);
+        } else {
+          drawPixelText(state.screenLine1, 64, 32, 20);
+        }
+        return;
+      }
+
+      const gx = Math.round(state.gazeX);
+      const gy = Math.round(state.gazeY);
+      const lx = 39 + gx, rx = 89 + gx;
+      const ey = 28 + gy;
+      const baseH = Math.max(2, Math.round(20 * state.blinkFactor));
+
+      switch (f) {
+        case 'normal':
+          pRoundedEye(lx - 10, ey - baseH/2, 20, baseH);
+          pRoundedEye(rx - 10, ey - baseH/2, 20, baseH);
+          drawMouth(64 + gx, 43 + gy, 'flat', t);
+          break;
+
+        case 'happy':
+          // Exact proportions of user's image.png!
+          pRoundedEye(lx - 11, ey - baseH/2, 22, baseH);
+          pRoundedEye(rx - 11, ey - baseH/2, 22, baseH);
+          drawMouth(64 + gx, 41 + gy, 'smile', t);
+          break;
+
+        case 'laughing': {
+          const bounce = Math.round(Math.sin(t * 14) * 2);
+          // Happy "^ ^" pixel arches
+          for (let ex of [lx, rx]) {
+            pRect(ex - 9, ey + bounce, 4, 4);
+            pRect(ex - 6, ey - 3 + bounce, 12, 4);
+            pRect(ex + 5, ey + bounce, 4, 4);
+          }
+          drawMouth(64, 42 + bounce, 'big_smile', t);
+          break;
+        }
+
+        case 'squint': {
+          // "> <" squinting eyes
+          pRect(lx - 8, ey - 5, 6, 3); pRect(lx - 3, ey - 2, 6, 4); pRect(lx - 8, ey + 2, 6, 3);
+          pRect(rx + 2, ey - 5, 6, 3); pRect(rx - 3, ey - 2, 6, 4); pRect(rx + 2, ey + 2, 6, 3);
+          drawMouth(64, 43, 'smile', t);
+          break;
+        }
+
+        case 'wink':
+          pRoundedEye(lx - 11, ey - baseH/2, 22, baseH);
+          pRect(rx - 10, ey - 1, 20, 4);
+          pRect(rx - 8, ey - 3, 4, 2);
+          drawMouth(64 + gx, 42 + gy, 'smile', t);
+          break;
+
+        case 'love': {
+          const pulse = Math.round(Math.sin(t * 7) * 1.5);
+          drawHeartPixel(lx, ey + pulse);
+          drawHeartPixel(rx, ey + pulse);
+          drawMouth(64, 44, 'smile', t);
+          break;
+        }
+
+        case 'blush':
+          pRoundedEye(lx - 10, ey - baseH/2, 20, baseH);
+          pRoundedEye(rx - 10, ey - baseH/2, 20, baseH);
+          // Pixel blush stripes on cheeks
+          pRect(lx - 15, ey + 11, 3, 3); pRect(lx - 10, ey + 11, 3, 3);
+          pRect(rx + 8, ey + 11, 3, 3);  pRect(rx + 13, ey + 11, 3, 3);
+          drawMouth(64 + gx, 42 + gy, 'smile', t);
+          break;
+
+        case 'sulky':
+          // Looking away to side with grumpy upper lid & pout!
+          pRoundedEye(28, 22, 19, 15);
+          pRoundedEye(74, 22, 19, 15);
+          pRect(26, 20, 22, 5, '#05070c');
+          pRect(72, 20, 22, 5, '#05070c');
+          drawMouth(54, 43, 'pout', t);
+          break;
+
+        case 'angry':
+        case 'furious': {
+          const jitter = f === 'furious' ? Math.round(Math.sin(t * 35) * 2) : 0;
+          pRoundedEye(lx - 10 + jitter, ey - 8, 20, 17);
+          pRoundedEye(rx - 10 + jitter, ey - 8, 20, 17);
+          // Angry diagonal brow mask
+          ctx.fillStyle = '#05070c';
+          ctx.beginPath();
+          ctx.moveTo(lx - 12, ey - 10); ctx.lineTo(lx + 12, ey - 10); ctx.lineTo(lx + 12, ey - 1); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(rx - 12, ey - 10); ctx.lineTo(rx + 12, ey - 10); ctx.lineTo(rx - 12, ey - 1); ctx.fill();
+          drawMouth(64 + jitter, 44, 'frown', t);
+          if (f === 'furious') drawPixelText('💢', 112, 14, 14);
+          break;
+        }
+
+        case 'sad':
+        case 'lonely':
+          pRoundedEye(lx - 10, ey - 6, 20, 16);
+          pRoundedEye(rx - 10, ey - 6, 20, 16);
+          ctx.fillStyle = '#05070c';
+          ctx.beginPath();
+          ctx.moveTo(lx - 12, ey - 8); ctx.lineTo(lx + 12, ey - 8); ctx.lineTo(lx - 12, ey + 1); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(rx - 12, ey - 8); ctx.lineTo(rx + 12, ey - 8); ctx.lineTo(rx + 12, ey + 1); ctx.fill();
+          drawMouth(64, 46, 'frown', t);
+          break;
+
+        case 'crying': {
+          pRoundedEye(lx - 10, ey - 5, 20, 14);
+          pRoundedEye(rx - 10, ey - 5, 20, 14);
+          const tearY = (Math.floor(t * 18) % 16);
+          pRect(lx - 4, ey + 10 + tearY, 4, 5);
+          pRect(rx + 1, ey + 10 + ((tearY + 8) % 16), 4, 5);
+          drawMouth(64, 45, 'open_o', t);
+          break;
+        }
+
+        case 'worried':
+          pRoundedEye(lx - 10, ey - 7, 20, 18);
+          pRoundedEye(rx - 10, ey - 7, 20, 18);
+          pRect(lx - 9, ey - 11, 12, 2);
+          pRect(rx - 3, ey - 11, 12, 2);
+          drawMouth(64, 45, 'wavy', t);
+          break;
+
+        case 'surprised':
+          pRoundedEye(lx - 11, ey - 11, 22, 22);
+          pRoundedEye(rx - 11, ey - 11, 22, 22);
+          pRect(lx - 4, ey - 4, 8, 8, '#05070c');
+          pRect(rx - 4, ey - 4, 8, 8, '#05070c');
+          drawMouth(64, 46, 'open_o', t);
+          break;
+
+        case 'scared': {
+          const sx = Math.round(Math.sin(t * 45) * 2);
+          pRoundedEye(lx - 9 + sx, ey - 11, 18, 22);
+          pRoundedEye(rx - 9 + sx, ey - 11, 18, 22);
+          pRect(lx - 3 + sx, ey - 3, 6, 6, '#05070c');
+          pRect(rx - 3 + sx, ey - 3, 6, 6, '#05070c');
+          drawMouth(64 + sx, 46, 'wavy', t);
+          break;
+        }
+
+        case 'dizzy':
+          drawSpiralEye(lx, ey, t);
+          drawSpiralEye(rx, ey, -t);
+          drawMouth(64, 46, 'wavy', t);
+          break;
+
+        case 'sick':
+          // X _ X eyes + wavy nauseous mouth
+          for (let ex of [lx, rx]) {
+            for (let d = -6; d <= 6; d += 2) {
+              pRect(ex + d, ey + d, 3, 3);
+              pRect(ex + d, ey - d, 3, 3);
+            }
+          }
+          drawMouth(64, 45, 'wavy', t);
+          break;
+
+        case 'upside_down':
+          pRoundedEye(lx - 10, 34, 20, 16);
+          pRoundedEye(rx - 10, 34, 20, 16);
+          drawMouth(64, 18, 'open_o', t);
+          break;
+
+        case 'relief':
+          pRect(lx - 9, ey, 18, 3);
+          pRect(rx - 9, ey, 18, 3);
+          drawMouth(64, 43, 'smile', t);
+          break;
+
+        case 'curious':
+          pRoundedEye(lx - 11, ey - 11, 22, 22);
+          pRoundedEye(rx - 9, ey - 5, 18, 13);
+          pRect(lx - 10, ey - 15, 20, 2);
+          drawMouth(64 + gx, 45, 'open_o', t);
+          break;
+
+        case 'suspicious':
+          pRect(30 + gx, ey - 3, 22, 7);
+          pRect(78 + gx, ey - 3, 22, 7);
+          drawMouth(64, 44, 'flat', t);
+          break;
+
+        case 'starry':
+          drawStarPixel(lx, ey);
+          drawStarPixel(rx, ey);
+          drawMouth(64, 44, 'big_smile', t);
+          break;
+
+        case 'proud':
+          for (let ex of [lx, rx]) {
+            pRect(ex - 9, ey, 4, 3);
+            pRect(ex - 6, ey - 3, 12, 3);
+            pRect(ex + 5, ey, 4, 3);
+          }
+          drawMouth(64, 42, 'smile', t);
+          break;
+
+        case 'nerd':
+          // Pixel glasses + smart eyes
+          ctx.strokeStyle = state.oledColor;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(lx - 13, ey - 10, 26, 20);
+          ctx.strokeRect(rx - 13, ey - 10, 26, 20);
+          pRect(lx + 13, ey - 2, rx - lx - 26, 3);
+          pRoundedEye(lx - 6, ey - 6, 12, 12);
+          pRoundedEye(rx - 6, ey - 6, 12, 12);
+          drawMouth(64, 45, 'smile', t);
+          break;
+
+        case 'singing': {
+          const sy = Math.round(Math.sin(t * 9) * 2);
+          for (let ex of [lx, rx]) {
+            pRect(ex - 8, ey - 2 + sy, 16, 4);
+          }
+          drawMouth(64, 43 + sy, 'open_o', t);
+          drawPixelText('♪', 16, 18 - sy, 16);
+          drawPixelText('♫', 112, 18 + sy, 16);
+          break;
+        }
+
+        case 'yummy':
+          for (let ex of [lx, rx]) {
+            pRect(ex - 8, ey - 2, 16, 4);
+          }
+          drawMouth(64, 43, 'tongue', t);
+          break;
+
+        case 'hungry':
+          pRoundedEye(lx - 10, ey - 7, 20, 16);
+          pRoundedEye(rx - 10, ey - 7, 20, 16);
+          drawMouth(64, 44, 'open_o', t);
+          pRect(71, 47, 3, 6);
+          break;
+
+        case 'yawn':
+          pRect(lx - 9, ey - 1, 18, 3);
+          pRect(rx - 9, ey - 1, 18, 3);
+          pRoundedEye(57, 36, 14, 15);
+          break;
+
+        case 'sleepy':
+          pRoundedEye(lx - 10, ey, 20, 7);
+          pRoundedEye(rx - 10, ey, 20, 7);
+          drawMouth(64, 45, 'flat', t);
+          break;
+
+        case 'sleeping': {
+          pRect(lx - 9, 32, 18, 3);
+          pRect(rx - 9, 32, 18, 3);
+          const zStep = Math.floor(t * 2) % 3;
+          if (zStep >= 0) drawPixelText('z', 96, 24, 13);
+          if (zStep >= 1) drawPixelText('Z', 106, 17, 15);
+          if (zStep >= 2) drawPixelText('Z', 117, 10, 17);
+          break;
+        }
+
+        case 'cheeky':
+          pRoundedEye(lx - 10, ey - baseH/2, 20, baseH);
+          pRect(rx - 9, ey - 1, 18, 4);
+          drawMouth(64, 43, 'tongue', t);
+          break;
+
+        case 'cool':
+          // Cool pixel sunglasses
+          pRect(16, ey - 8, 96, 3);
+          pRect(22, ey - 7, 34, 16);
+          pRect(72, ey - 7, 34, 16);
+          pRect(26, ey - 4, 8, 3, '#05070c');
+          pRect(76, ey - 4, 8, 3, '#05070c');
+          drawMouth(64, 44, 'smile', t);
+          break;
+
+        case 'breathing': {
+          const br = (Math.sin(t * 1.6) + 1) / 2; // slow 4s cycle
+          const bh = 8 + Math.round(br * 12);
+          pRoundedEye(lx - 9, ey - bh/2, 18, bh);
+          pRoundedEye(rx - 9, ey - bh/2, 18, bh);
+          drawMouth(64, 45, 'open_o', t);
+          break;
+        }
+
+        case 'listening': {
+          pRoundedEye(lx - 10, ey - 9, 20, 18);
+          pRoundedEye(rx - 10, ey - 9, 20, 18);
+          for (let b = 0; b < 5; b++) {
+            const h = 3 + Math.round(Math.abs(Math.sin(t * 10 + b)) * 9);
+            pRect(52 + b * 6, 48 - h/2, 3, h);
+          }
+          break;
+        }
+
+        default:
+          pRoundedEye(lx - 10, ey - baseH/2, 20, baseH);
+          pRoundedEye(rx - 10, ey - baseH/2, 20, baseH);
+          drawMouth(64, 42, 'smile', t);
+      }
+    }
+
+    function renderMiniApps(t) {
+      if (state.app === 'clock') {
+        drawPixelText(state.weather.time_en, 64, 24, 24);
+        drawPixelText(state.weather.date_short_en || 'DHAKA BD', 64, 47, 14);
+      } else if (state.app === 'weather') {
+        drawPixelText(`${state.weather.city.toUpperCase()} WIFI`, 64, 13, 13);
+        drawPixelText(`${state.weather.temp_c}°C  ${state.weather.humidity}%`, 64, 32, 22);
+        drawPixelText(state.weather.condition_en, 64, 51, 14);
+      } else if (state.app === 'pet') {
+        drawPixelText('YUMMY STRAWBERRY!', 64, 13, 13);
+        const chew = Math.round(Math.sin(t * 15) * 2);
+        pRoundedEye(30, 24, 16, 12);
+        pRoundedEye(82, 24, 16, 12);
+        drawMouth(64, 44 + chew, 'yummy', t);
+        drawHeartPixel(64, 27);
+      } else if (state.app === 'dice') {
+        ctx.strokeStyle = state.oledColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(46, 10, 36, 36);
+        const dots = {
+          1: [[64, 28]],
+          2: [[55, 19], [73, 37]],
+          3: [[55, 19], [64, 28], [73, 37]],
+          4: [[55, 19], [73, 19], [55, 37], [73, 37]],
+          5: [[55, 19], [73, 19], [64, 28], [55, 37], [73, 37]],
+          6: [[55, 18], [73, 18], [55, 28], [73, 28], [55, 38], [73, 38]],
+        }[state.diceValue] || [[64, 28]];
+        dots.forEach(([dx, dy]) => pRect(dx - 2, dy - 2, 5, 5));
+        drawPixelText('SHAKE OR CLICK!', 64, 55, 13);
+      } else if (state.app === 'focus') {
+        const mm = String(Math.floor(state.focusSecLeft / 60)).padStart(2, '0');
+        const ss = String(state.focusSecLeft % 60).padStart(2, '0');
+        drawPixelText('STUDY FOCUS', 64, 14, 14);
+        drawPixelText(`${mm}:${ss}`, 64, 34, 26);
+        drawPixelText(state.focusRunning ? 'FOCUS ON!' : 'PAUSED', 64, 53, 13);
+      } else if (state.app === 'breathe') {
+        const phase = Math.floor(t / 4) % 4;
+        const labels = ['BREATHE IN (4s)', 'HOLD (4s)', 'BREATHE OUT (4s)', 'HOLD (4s)'];
+        const rad = phase === 0 ? 6 + ((t % 4) / 4) * 14 : (phase === 1 ? 20 : (phase === 2 ? 20 - ((t % 4) / 4) * 14 : 6));
+        ctx.strokeStyle = state.oledColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(64, 26, rad, 0, Math.PI * 2);
+        ctx.stroke();
+        drawPixelText(labels[phase], 64, 54, 14);
+      } else if (state.app === 'fluid') {
+        // Baksho-style tilt liquid simulation!
+        const gravX = Math.sin((state.tiltDeg * Math.PI) / 180) * 0.45;
+        const gravY = Math.cos((state.tiltDeg * Math.PI) / 180) * 0.35;
+        for (let i = 0; i < state.fluidParticles.length; i++) {
+          const p = state.fluidParticles[i];
+          p.vx = (p.vx + gravX + (Math.random() - 0.5) * 0.12) * 0.9;
+          p.vy = (p.vy + gravY) * 0.9;
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 6) { p.x = 6; p.vx *= -0.5; }
+          if (p.x > 120) { p.x = 120; p.vx *= -0.5; }
+          if (p.y > 57) { p.y = 57; p.vy *= -0.4; }
+          if (p.y < 6) { p.y = 6; p.vy *= -0.4; }
+          // Simple repulsion
+          for (let j = i + 1; j < state.fluidParticles.length; j++) {
+            const q = state.fluidParticles[j];
+            const dx = p.x - q.x, dy = p.y - q.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 36 && d2 > 0.01) {
+              p.vx += dx * 0.05; p.vy += dy * 0.05;
+              q.vx -= dx * 0.05; q.vy -= dy * 0.05;
+            }
+          }
+          pRect(p.x, p.y, 4, 4);
+        }
+        drawPixelText('TILT SLIDER!', 64, 11, 13);
+      }
+    }
+
+    function renderLoop(nowMs) {
+      const t = nowMs / 1000;
+      updateLipSync();
+      ctx.fillStyle = '#05070c';
+      ctx.fillRect(0, 0, 128, 64);
+
+      if (state.app === 'face') {
+        renderFaceMode(t);
+      } else {
+        renderMiniApps(t);
+      }
+      requestAnimationFrame(renderLoop);
+    }
+    requestAnimationFrame(renderLoop);
+
+    // Click on OLED canvas in Dice mode rolls dice
+    canvas.addEventListener('click', () => {
+      touchInteraction();
+      if (state.app === 'dice') rollDiceNow();
+      else if (state.app === 'focus') state.focusRunning = !state.focusRunning;
+      else triggerHeadTap();
+    });
+
+    // =========================================================================
+    // 7. SMART HOME ROOMS, WEATHER & CHAT INTEGRATION
+    // =========================================================================
+    function renderSmartHome(devices) {
+      const container = document.getElementById('smartHomeCards');
+      container.innerHTML = '';
+      Object.values(devices).forEach(dev => {
+        const isLight = dev.type === 'light';
+        const activeBg = dev.on
+          ? (isLight ? 'bg-amber-500/15 border-amber-400/50' : 'bg-cyan-500/15 border-cyan-400/50')
+          : 'bg-slate-950/70 border-slate-800';
+
+        const iconHtml = isLight
+          ? `<span class="text-xl ${dev.on ? 'drop-shadow-[0_0_10px_rgba(251,191,36,0.95)]' : 'opacity-35 grayscale'}">💡</span>`
+          : `<span class="text-xl inline-block ${dev.on ? 'fan-spinning text-cyan-300' : 'opacity-40'}">🌀</span>`;
+
+        const card = document.createElement('div');
+        card.className = `flex items-center justify-between px-3 py-2.5 rounded-xl border transition ${activeBg}`;
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            ${iconHtml}
+            <div>
+              <div class="text-xs font-bold text-white">${dev.label_bn}</div>
+              <div class="text-[10px] font-mono text-slate-400">${dev.gpio_pin}</div>
+            </div>
+          </div>
+          <button class="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition ${
+            dev.on ? 'bg-emerald-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+          }">
+            ${dev.on ? 'ON' : 'OFF'}
+          </button>
+        `;
+        card.querySelector('button').onclick = async () => {
+          touchInteraction();
+          const res = await fetch('/api/smarthome', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ device_id: dev.id, source: 'button' })
+          });
+          const data = await res.json();
+          renderSmartHome(data.devices);
+          const st = data.changed.on ? 'চালু' : 'বন্ধ';
+          logHardware(`[RELAY] ${data.changed.gpio_pin} -> ${data.changed.on ? 'HIGH (ON)' : 'LOW (OFF)'}`);
+          setFace(data.changed.on ? 'proud' : 'wink');
+          speakBangla(`${data.changed.label_bn} ${st} করা হয়েছে!`);
+        };
+        container.appendChild(card);
+      });
+    }
+
+    function logHardware(line) {
+      const box = document.getElementById('relayLogBox');
+      const div = document.createElement('div');
+      div.textContent = line;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendChatMsg(who, text, isPuku = false) {
+      const box = document.getElementById('chatHistory');
+      const div = document.createElement('div');
+      div.className = isPuku ? 'text-cyan-300' : 'text-amber-200';
+      div.innerHTML = `<b>${who}:</b> ${text}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChat(msgText) {
+      const clean = msgText.trim();
+      if (!clean) return;
+      touchInteraction();
+      appendChatMsg('👧 আপনি', clean, false);
+      setFace('listening');
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: clean,
+            child_name: getChildName(),
+            mood_score: state.mood
+          })
+        });
+        const data = await res.json();
+
+        if (data.smarthome) {
+          renderSmartHome(data.smarthome);
+          if (data.logs && data.logs.length) {
+            const last = data.logs[data.logs.length - 1];
+            logHardware(`[VOICE->RELAY] ${last.gpio_pin} = ${last.state}`);
+          }
+        }
+        if (data.mood_delta) adjustMood(data.mood_delta);
+        if (data.vibrate) triggerHaptic(data.vibrate);
+
+        if (data.open_app) {
+          state.app = data.open_app;
+          if (data.dice_val) state.diceValue = data.dice_val;
+          updateAppTabs();
+        } else {
+          state.app = 'face';
+          updateAppTabs();
+          if (data.screen_text && Math.random() < 0.35) {
+            showScreenNote(data.screen_text, '', 2200);
+            setTimeout(() => setFace(data.face || 'happy'), 2250);
+          } else {
+            setFace(data.face || 'happy');
+          }
+        }
+
+        appendChatMsg('🧡 পুকু পুকু সোনা', data.reply, true);
+        speakBangla(data.reply);
+      } catch (e) {
+        appendChatMsg('⚠️ System', 'সার্ভারের সাথে সংযোগ পাওয়া যায়নি।', false);
+      }
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('chatInput');
+      const val = inp.value;
+      inp.value = '';
+      sendChat(val);
+    });
+
+    // Microphone Speech-to-Text (bn-BD!)
+    const micBtn = document.getElementById('micBtn');
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+      const rec = new SpeechRec();
+      rec.lang = 'bn-BD';
+      rec.interimResults = false;
+
+      micBtn.onclick = () => {
+        touchInteraction();
+        try {
+          rec.start();
+          micBtn.textContent = '🔴 পুকু শুনছে...';
+          document.getElementById('micLed').className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
+          setFace('listening');
+        } catch (e) { rec.stop(); }
+      };
+      rec.onresult = (ev) => {
+        const transcript = ev.results[0][0].transcript;
+        sendChat(transcript);
+      };
+      rec.onend = () => {
+        micBtn.textContent = '🎤 মুখে বলুন';
+        document.getElementById('micLed').className = 'w-1.5 h-1.5 rounded-full bg-slate-900/70';
+      };
+      rec.onerror = () => {
+        micBtn.textContent = '🎤 মুখে বলুন';
+        appendChatMsg('💡 টিপস', 'ব্রাউজারে মাইক্রোফোন পারমিশন না থাকলে নিচের বক্সে বাংলায় বা Banglish-এ লিখে পাঠান—পুকু খাঁটি বাংলা কণ্ঠে উত্তর দেবে!', false);
+      };
+    } else {
+      micBtn.onclick = () => {
+        appendChatMsg('💡 টিপস', 'এই ব্রাউজারে ভয়েস ইনপুট নেই, নিচের বক্সে লিখে বা কুইক বাটনে চাপ দিন—পুকু মুখে কথা বলবে!', false);
+      };
+    }
+
+    // Settings Controls
+    document.getElementById('oledColorSelect').addEventListener('change', (e) => {
+      state.oledColor = e.target.value;
+    });
+    document.getElementById('muteBtn').addEventListener('click', (e) => {
+      state.muted = !state.muted;
+      e.target.textContent = state.muted ? '🔇 কণ্ঠ: বন্ধ' : '🔊 কণ্ঠ: চালু';
+      e.target.className = state.muted
+        ? 'px-3 py-1.5 rounded-xl bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer'
+        : 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer';
+    });
+    document.getElementById('backViewBtn').addEventListener('click', () => {
+      const m = document.getElementById('backModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+
+    // Initial Load: Fetch Smart Home + Live Dhaka Weather
+    async function initApp() {
+      try {
+        const shRes = await fetch('/api/smarthome');
+        const shData = await shRes.json();
+        renderSmartHome(shData.devices);
+      } catch (e) {}
+
+      async function refreshWeather() {
+        try {
+          const wRes = await fetch('/api/weather');
+          const wData = await wRes.json();
+          state.weather = {
+            ...wData.weather,
+            time_en: wData.time_en,
+            time_bn: wData.time_bn,
+            date_bangla: wData.date_bangla,
+            date_short_en: wData.date_short_en
+          };
+          document.getElementById('liveClockSmall').textContent = wData.time_bn;
+          document.getElementById('weatherTempTxt').textContent = `${toBnDigits(wData.weather.temp_c)}°C`;
+          document.getElementById('weatherCondTxt').textContent = `${wData.weather.city_bn} • ${wData.weather.condition_bn} • আর্দ্রতা ${toBnDigits(wData.weather.humidity)}%`;
+          document.getElementById('weatherIconBig').textContent = wData.weather.icon;
+          document.getElementById('banglaDateTxt').textContent = `${wData.date_greg_bn} • ${wData.date_bangla}`;
+        } catch (e) {}
+      }
+      await refreshWeather();
+      setInterval(refreshWeather, 30000);
+    }
+    initApp();
+  </script>
+</body>
+</html>
